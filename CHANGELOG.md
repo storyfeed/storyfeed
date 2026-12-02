@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Payload v1 fixtures in `tests/Fixtures/payload-v1`: JSON feed pages core is tested against, for renderers and future ports to reuse. (#295)
+
 ### Documentation
 
 - The Boost guideline and skill now warn against adding morph aliases to an existing app for Storyfeed: Laravel's morph map is app-wide, so aliasing `User` breaks polymorphic rows stored under the class name, such as Spatie roles. Storyfeed registers only its own alias. (#293)
