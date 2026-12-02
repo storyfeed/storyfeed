@@ -45,7 +45,23 @@ function payloadV1Assert(string $name, array $payload): void
         file_put_contents($file, json_encode($actual, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
     }
 
-    expect($actual)->toBe(json_decode((string) file_get_contents($file), true));
+    // Key order inside an object isn't contract: MySQL returns JSON columns with sorted keys.
+    expect(payloadV1SortKeys($actual))->toBe(payloadV1SortKeys(json_decode((string) file_get_contents($file), true)));
+}
+
+function payloadV1SortKeys(mixed $value): mixed
+{
+    if (! is_array($value)) {
+        return $value;
+    }
+
+    $value = array_map(payloadV1SortKeys(...), $value);
+
+    if (! array_is_list($value)) {
+        ksort($value);
+    }
+
+    return $value;
 }
 
 it('matches the single activity fixture', function () {
