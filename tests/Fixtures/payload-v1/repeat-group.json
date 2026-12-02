@@ -1,0 +1,563 @@
+{
+    "data": [
+        {
+            "kind": "group",
+            "id": "<id>",
+            "axis": "repeat",
+            "count": 3,
+            "verb": "upload",
+            "published_at": "<time>",
+            "headline_template": null,
+            "headline": null,
+            "bindings": null,
+            "glyph": null,
+            "glyph_intent": null,
+            "actor": {
+                "type": "user",
+                "id": "<id>",
+                "label": "Sally",
+                "link": {
+                    "href": "/users/1",
+                    "modal": false,
+                    "attributes": []
+                },
+                "data": {
+                    "id": "<id>",
+                    "name": "Sally"
+                },
+                "media": {
+                    "icon": null,
+                    "image": null,
+                    "preview": null,
+                    "initials": "S",
+                    "color": "#4338ca",
+                    "files": [],
+                    "slots": []
+                },
+                "media_ref": "<media_ref>",
+                "entity_ref": "<entity_ref>",
+                "body": null,
+                "tombstone": null
+            },
+            "object": null,
+            "target": null,
+            "context": null,
+            "origin": null,
+            "result": null,
+            "instrument": null,
+            "location": null,
+            "generator": null,
+            "featured": null,
+            "sample": {
+                "actors": [
+                    {
+                        "type": "user",
+                        "id": "<id>",
+                        "label": "Sally",
+                        "link": {
+                            "href": "/users/1",
+                            "modal": false,
+                            "attributes": []
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "name": "Sally"
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "S",
+                            "color": "#4338ca",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    }
+                ],
+                "objects": [
+                    {
+                        "type": "delivery",
+                        "id": "<id>",
+                        "label": "Delivery #TN-3",
+                        "link": {
+                            "href": "/deliveries/3",
+                            "modal": false,
+                            "attributes": {
+                                "data-status": null
+                            }
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "tracking_number": "TN-3",
+                            "status": null
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "DT",
+                            "color": "#be123c",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    },
+                    {
+                        "type": "delivery",
+                        "id": "<id>",
+                        "label": "Delivery #TN-2",
+                        "link": {
+                            "href": "/deliveries/2",
+                            "modal": false,
+                            "attributes": {
+                                "data-status": null
+                            }
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "tracking_number": "TN-2",
+                            "status": null
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "DT",
+                            "color": "#0f766e",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    },
+                    {
+                        "type": "delivery",
+                        "id": "<id>",
+                        "label": "Delivery #TN-1",
+                        "link": {
+                            "href": "/deliveries/1",
+                            "modal": false,
+                            "attributes": {
+                                "data-status": null
+                            }
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "tracking_number": "TN-1",
+                            "status": null
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "DT",
+                            "color": "#4d7c0f",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    }
+                ],
+                "targets": [],
+                "contexts": [],
+                "origins": [],
+                "results": [],
+                "instruments": [],
+                "locations": [],
+                "generators": [],
+                "featured": [
+                    {
+                        "type": "delivery",
+                        "id": "<id>",
+                        "label": "Delivery #TN-3",
+                        "link": {
+                            "href": "/deliveries/3",
+                            "modal": false,
+                            "attributes": {
+                                "data-status": null
+                            }
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "tracking_number": "TN-3",
+                            "status": null
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "DT",
+                            "color": "#be123c",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    },
+                    {
+                        "type": "delivery",
+                        "id": "<id>",
+                        "label": "Delivery #TN-2",
+                        "link": {
+                            "href": "/deliveries/2",
+                            "modal": false,
+                            "attributes": {
+                                "data-status": null
+                            }
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "tracking_number": "TN-2",
+                            "status": null
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "DT",
+                            "color": "#0f766e",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    },
+                    {
+                        "type": "delivery",
+                        "id": "<id>",
+                        "label": "Delivery #TN-1",
+                        "link": {
+                            "href": "/deliveries/1",
+                            "modal": false,
+                            "attributes": {
+                                "data-status": null
+                            }
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "tracking_number": "TN-1",
+                            "status": null
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "DT",
+                            "color": "#4d7c0f",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    }
+                ]
+            },
+            "distinct": {
+                "actors": 1,
+                "objects": 3,
+                "targets": 0,
+                "contexts": 0,
+                "origins": 0,
+                "results": 0,
+                "instruments": 0,
+                "locations": 0,
+                "generators": 0,
+                "featured": 3
+            },
+            "children": [
+                {
+                    "kind": "activity",
+                    "id": "<id>",
+                    "verb": "upload",
+                    "published_at": "<time>",
+                    "starts_at": null,
+                    "ends_at": null,
+                    "headline_template": null,
+                    "headline": null,
+                    "bindings": null,
+                    "glyph": null,
+                    "glyph_intent": null,
+                    "actor": {
+                        "type": "user",
+                        "id": "<id>",
+                        "label": "Sally",
+                        "link": {
+                            "href": "/users/1",
+                            "modal": false,
+                            "attributes": []
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "name": "Sally"
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "S",
+                            "color": "#4338ca",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    },
+                    "object": {
+                        "type": "delivery",
+                        "id": "<id>",
+                        "label": "Delivery #TN-3",
+                        "link": {
+                            "href": "/deliveries/3",
+                            "modal": false,
+                            "attributes": {
+                                "data-status": null
+                            }
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "tracking_number": "TN-3",
+                            "status": null
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "DT",
+                            "color": "#be123c",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    },
+                    "target": null,
+                    "context": null,
+                    "origin": null,
+                    "result": null,
+                    "instrument": null,
+                    "location": null,
+                    "generator": null,
+                    "featured": "object",
+                    "data": null,
+                    "tombstoned": [],
+                    "redundant": false,
+                    "missing_headline_template": null,
+                    "missing_headline": null
+                },
+                {
+                    "kind": "activity",
+                    "id": "<id>",
+                    "verb": "upload",
+                    "published_at": "<time>",
+                    "starts_at": null,
+                    "ends_at": null,
+                    "headline_template": null,
+                    "headline": null,
+                    "bindings": null,
+                    "glyph": null,
+                    "glyph_intent": null,
+                    "actor": {
+                        "type": "user",
+                        "id": "<id>",
+                        "label": "Sally",
+                        "link": {
+                            "href": "/users/1",
+                            "modal": false,
+                            "attributes": []
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "name": "Sally"
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "S",
+                            "color": "#4338ca",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    },
+                    "object": {
+                        "type": "delivery",
+                        "id": "<id>",
+                        "label": "Delivery #TN-2",
+                        "link": {
+                            "href": "/deliveries/2",
+                            "modal": false,
+                            "attributes": {
+                                "data-status": null
+                            }
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "tracking_number": "TN-2",
+                            "status": null
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "DT",
+                            "color": "#0f766e",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    },
+                    "target": null,
+                    "context": null,
+                    "origin": null,
+                    "result": null,
+                    "instrument": null,
+                    "location": null,
+                    "generator": null,
+                    "featured": "object",
+                    "data": null,
+                    "tombstoned": [],
+                    "redundant": false,
+                    "missing_headline_template": null,
+                    "missing_headline": null
+                },
+                {
+                    "kind": "activity",
+                    "id": "<id>",
+                    "verb": "upload",
+                    "published_at": "<time>",
+                    "starts_at": null,
+                    "ends_at": null,
+                    "headline_template": null,
+                    "headline": null,
+                    "bindings": null,
+                    "glyph": null,
+                    "glyph_intent": null,
+                    "actor": {
+                        "type": "user",
+                        "id": "<id>",
+                        "label": "Sally",
+                        "link": {
+                            "href": "/users/1",
+                            "modal": false,
+                            "attributes": []
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "name": "Sally"
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "S",
+                            "color": "#4338ca",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    },
+                    "object": {
+                        "type": "delivery",
+                        "id": "<id>",
+                        "label": "Delivery #TN-1",
+                        "link": {
+                            "href": "/deliveries/1",
+                            "modal": false,
+                            "attributes": {
+                                "data-status": null
+                            }
+                        },
+                        "data": {
+                            "id": "<id>",
+                            "tracking_number": "TN-1",
+                            "status": null
+                        },
+                        "media": {
+                            "icon": null,
+                            "image": null,
+                            "preview": null,
+                            "initials": "DT",
+                            "color": "#4d7c0f",
+                            "files": [],
+                            "slots": []
+                        },
+                        "media_ref": "<media_ref>",
+                        "entity_ref": "<entity_ref>",
+                        "body": null,
+                        "tombstone": null
+                    },
+                    "target": null,
+                    "context": null,
+                    "origin": null,
+                    "result": null,
+                    "instrument": null,
+                    "location": null,
+                    "generator": null,
+                    "featured": "object",
+                    "data": null,
+                    "tombstoned": [],
+                    "redundant": false,
+                    "missing_headline_template": null,
+                    "missing_headline": null
+                }
+            ],
+            "children_truncated": false,
+            "tombstoned": [],
+            "redundant": false,
+            "distinct_tombstoned": {
+                "actors": 0,
+                "objects": 0,
+                "targets": 0,
+                "contexts": 0,
+                "origins": 0,
+                "results": 0,
+                "instruments": 0,
+                "locations": 0,
+                "generators": 0,
+                "featured": 0
+            }
+        }
+    ],
+    "path": "http://localhost",
+    "per_page": 30,
+    "next_cursor": null,
+    "next_page_url": null,
+    "prev_cursor": null,
+    "prev_page_url": null,
+    "payload_version": 1,
+    "sync_token": null,
+    "media": [],
+    "entities": []
+}
