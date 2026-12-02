@@ -30,8 +30,8 @@
                     "files": [],
                     "slots": []
                 },
-                "media_ref": "mb418af870c2d340f",
-                "entity_ref": "ed3f0e400f4e0d104",
+                "media_ref": "<media_ref>",
+                "entity_ref": "<entity_ref>",
                 "body": null,
                 "tombstone": null
             },

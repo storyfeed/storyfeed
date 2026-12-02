@@ -34,8 +34,8 @@
                     "files": [],
                     "slots": []
                 },
-                "media_ref": "m5b634c7eee90e4ae",
-                "entity_ref": "e0d1fd759259e59a5",
+                "media_ref": "<media_ref>",
+                "entity_ref": "<entity_ref>",
                 "body": null,
                 "tombstone": null
             },
@@ -64,8 +64,8 @@
                     "files": [],
                     "slots": []
                 },
-                "media_ref": "m1464e877ea01ff21",
-                "entity_ref": "eb8dc18ccbb52e6b8",
+                "media_ref": "<media_ref>",
+                "entity_ref": "<entity_ref>",
                 "body": null,
                 "tombstone": null
             },

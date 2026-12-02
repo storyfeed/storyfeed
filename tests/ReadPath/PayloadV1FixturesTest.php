@@ -28,7 +28,7 @@ function payloadV1Normalise(mixed $value, ?string $key = null): mixed
     }
 
     return match (true) {
-        in_array($key, ['id', 'key', 'sync_token', 'next_cursor', 'prev_cursor', 'cursor', 'anchor', 'hash'], true),
+        in_array($key, ['id', 'key', 'sync_token', 'next_cursor', 'prev_cursor', 'cursor', 'anchor', 'hash', 'entity_ref', 'media_ref'], true),
         str_ends_with($key, '_id'), str_ends_with($key, '_hash') => '<'.$key.'>',
         str_ends_with($key, '_at'), $key === 'time', $key === 'datetime' => '<time>',
         is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}T/', $value) === 1 => '<time>',
