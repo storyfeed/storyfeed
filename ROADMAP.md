@@ -2,7 +2,8 @@
 
 Payload v1 is stable: renderers can build on its node contract without breaking
 changes within payload major 1. Storyfeed 1.0 also requires one audited schema
-and a published versioning and support policy.
+and a published [versioning and support
+policy](https://docs.storyfeed.dev/project/versioning-and-support).
 
 **Versions are milestones, not dates.**
 

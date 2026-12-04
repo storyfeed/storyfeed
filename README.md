@@ -66,6 +66,8 @@ changes with it.
 
 - [Roadmap](ROADMAP.md) — what is built and what is in progress
 - [Changelog](CHANGELOG.md)
+- [Versioning and support](https://docs.storyfeed.dev/project/versioning-and-support) — what each release may change, and how long it is supported
+- [The MIT pledge](https://docs.storyfeed.dev/project/mit-pledge) — core and the UI kits stay MIT, with no gated features
 
 ## Credits
 
@@ -85,3 +87,4 @@ pictures uncropped. This is additive metadata; Image stays at payload version 3.
 ## License
 
 The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
+The [MIT pledge](https://docs.storyfeed.dev/project/mit-pledge) promises it stays that way.
