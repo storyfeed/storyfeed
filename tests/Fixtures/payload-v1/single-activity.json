@@ -1,0 +1,71 @@
+{
+    "data": [
+        {
+            "kind": "activity",
+            "id": "<id>",
+            "verb": "create",
+            "published_at": "<time>",
+            "starts_at": null,
+            "ends_at": null,
+            "headline_template": null,
+            "headline": null,
+            "bindings": null,
+            "glyph": null,
+            "glyph_intent": null,
+            "actor": null,
+            "object": {
+                "type": "delivery",
+                "id": "<id>",
+                "label": "Delivery #TN-1",
+                "link": {
+                    "href": "/deliveries/1",
+                    "modal": false,
+                    "attributes": {
+                        "data-status": null
+                    }
+                },
+                "data": {
+                    "id": "<id>",
+                    "tracking_number": "TN-1",
+                    "status": null
+                },
+                "media": {
+                    "icon": null,
+                    "image": null,
+                    "preview": null,
+                    "initials": "DT",
+                    "color": "#4d7c0f",
+                    "files": [],
+                    "slots": []
+                },
+                "media_ref": "<media_ref>",
+                "entity_ref": "<entity_ref>",
+                "body": null,
+                "tombstone": null
+            },
+            "target": null,
+            "context": null,
+            "origin": null,
+            "result": null,
+            "instrument": null,
+            "location": null,
+            "generator": null,
+            "featured": "object",
+            "data": null,
+            "tombstoned": [],
+            "redundant": false,
+            "missing_headline_template": null,
+            "missing_headline": null
+        }
+    ],
+    "path": "http://localhost",
+    "per_page": 30,
+    "next_cursor": null,
+    "next_page_url": null,
+    "prev_cursor": null,
+    "prev_page_url": null,
+    "payload_version": 1,
+    "sync_token": null,
+    "media": [],
+    "entities": []
+}
