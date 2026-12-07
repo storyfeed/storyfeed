@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.31.0 - 2026-12-07
 
 ### Added
 
+- `Verb::rail('actor'|'activity')`, `Story::rail()` and `Entry::rail()`: a verb or composed entry says whether its rows lead with the actor's face or the activity's glyph on the feed's rail. Activity and group nodes carry it as an additive `rail` key after `glyph_intent`, null when unset; `Storyfeed::rail()`, `railKey()`, `registeredRails()` and `FeedItem::rail()` read it. (#300)
 - Payload v1 fixtures in `tests/Fixtures/payload-v1`: JSON feed pages core is tested against, for renderers and future ports to reuse. (#295)
 
 ### Documentation

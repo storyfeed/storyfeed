@@ -110,6 +110,7 @@ final class ReadPathPresenterOracle extends NodePresenter
             // no term for it and never carries it. See docs/payload.md,
             // `glyph_intent`.
             'glyph_intent' => $this->storyfeed->glyphIntent($type, $activity->verb),
+            'rail' => $activity->getAttributes()['entry_rail'] ?? $this->storyfeed->rail($type, $activity->verb),
             'actor' => $this->entity($activity->actor_type, $activity->actor_id, $activity->cachedActor),
             'object' => $this->entity($activity->object_type, $activity->object_id, $activity->cachedObject),
             'target' => $this->entity($activity->target_type, $activity->target_id, $activity->cachedTarget),
@@ -211,6 +212,7 @@ final class ReadPathPresenterOracle extends NodePresenter
             'headline' => $headline,
             'glyph' => $verb === null ? null : $this->storyfeed->icon($this->objectType($first), $verb),
             'glyph_intent' => $verb === null ? null : $this->storyfeed->glyphIntent($this->objectType($first), $verb),
+            'rail' => $first->getAttributes()['entry_rail'] ?? ($verb === null ? null : $this->storyfeed->rail($this->objectType($first), $verb)),
             ...$singulars,
             'sample' => $sample,
             'distinct' => $distinct,

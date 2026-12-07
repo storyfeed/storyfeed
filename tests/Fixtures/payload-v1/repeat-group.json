@@ -12,6 +12,7 @@
             "bindings": null,
             "glyph": null,
             "glyph_intent": null,
+            "rail": null,
             "actor": {
                 "type": "user",
                 "id": "<id>",
@@ -295,6 +296,7 @@
                     "bindings": null,
                     "glyph": null,
                     "glyph_intent": null,
+                    "rail": null,
                     "actor": {
                         "type": "user",
                         "id": "<id>",
@@ -378,6 +380,7 @@
                     "bindings": null,
                     "glyph": null,
                     "glyph_intent": null,
+                    "rail": null,
                     "actor": {
                         "type": "user",
                         "id": "<id>",
@@ -461,6 +464,7 @@
                     "bindings": null,
                     "glyph": null,
                     "glyph_intent": null,
+                    "rail": null,
                     "actor": {
                         "type": "user",
                         "id": "<id>",

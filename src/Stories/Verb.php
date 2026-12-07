@@ -74,6 +74,8 @@ final class Verb
 
     protected ?string $intent = null;
 
+    protected ?string $rail = null;
+
     /** @var array<string, string|list<string>>|null */
     protected ?array $casts = null;
 
@@ -250,6 +252,10 @@ final class Verb
                 $definition = $definition->intent($instance->intent());
             }
 
+            if ($instance->rail() !== null) {
+                $definition = $definition->rail($instance->rail());
+            }
+
             if ($instance->type !== null) {
                 $definition = $definition->type($instance->type);
             }
@@ -422,6 +428,31 @@ final class Verb
         $this->intent = $intent;
 
         return $this;
+    }
+
+    /**
+     * Which fact the verb's rows lead with on the feed's rail: `'actor'`
+     * (the face: a person's, or the system's, own voice or action, such as
+     * a comment) or `'activity'` (the glyph: what happened to the record).
+     * Compiles to the rail registry; emitted as `rail`.
+     */
+    public function rail(string $lead): self
+    {
+        $this->rail = self::assertRail($lead);
+
+        return $this;
+    }
+
+    /**
+     * @internal
+     */
+    public static function assertRail(string $lead): string
+    {
+        if (! in_array($lead, ['actor', 'activity'], true)) {
+            throw new InvalidArgumentException(sprintf("A rail leads with 'actor' or 'activity', not [%s].", $lead));
+        }
+
+        return $lead;
     }
 
     /**
@@ -1455,6 +1486,7 @@ final class Verb
             'missingHeadline' => $this->missingHeadline,
             'icon' => $this->icon,
             'intent' => $this->intent,
+            'rail' => $this->rail,
             'casts' => $this->casts === null ? null : array_map(
                 fn (string $key, string|array $cast) => $key.'='.implode(',', (array) $cast),
                 array_keys($this->casts),
@@ -1492,6 +1524,11 @@ final class Verb
     public function glyphIntent(): ?string
     {
         return $this->intent;
+    }
+
+    public function railLead(): ?string
+    {
+        return $this->rail;
     }
 
     /**

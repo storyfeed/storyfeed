@@ -18,6 +18,7 @@ use Storyfeed\FeedEntity;
 use Storyfeed\Models\Activity;
 use Storyfeed\Models\Party;
 use Storyfeed\Models\Snapshot;
+use Storyfeed\Stories\Verb;
 use Storyfeed\StoryfeedManager;
 use Storyfeed\Support\ActivityRoles;
 use Storyfeed\Support\Chronology;
@@ -88,6 +89,14 @@ final class Entry
      * @internal
      */
     public const HEADLINE = 'entry_headline';
+
+    /**
+     * The attribute an in-memory activity carries its entry's own rail lead
+     * under. Activities read from the database never have it.
+     *
+     * @internal
+     */
+    public const RAIL = 'entry_rail';
 
     /**
      * The attribute a composite entry's members carry its id under: the
@@ -167,6 +176,9 @@ final class Entry
 
     /** The entry's own headline template, which wins over the feed file's. */
     public private(set) ?string $headline = null;
+
+    /** The entry's own rail lead, which wins over the verb's. */
+    public private(set) ?string $rail = null;
 
     /**
      * @param  Model|string|array<string, mixed>|null  $actor
@@ -333,6 +345,17 @@ final class Entry
         }
 
         $this->headline = self::replace($headline, $text);
+
+        return $this;
+    }
+
+    /**
+     * Which fact the entry's row leads with on the feed's rail: `'actor'`
+     * (the face) or `'activity'` (the glyph). Wins over the verb's.
+     */
+    public function rail(string $lead): static
+    {
+        $this->rail = Verb::assertRail($lead);
 
         return $this;
     }
@@ -804,6 +827,10 @@ final class Entry
             // Never stored: a source item is read in memory, and the presenter
             // reads this ahead of the feed file's wording.
             $activity->setAttribute(self::HEADLINE, $this->headline);
+        }
+
+        if ($this->rail !== null) {
+            $activity->setAttribute(self::RAIL, $this->rail);
         }
 
         foreach (ActivityRoles::STORED as $role) {

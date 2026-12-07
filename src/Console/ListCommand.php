@@ -18,8 +18,8 @@ use Storyfeed\Support\ManifestClosure;
 /**
  * Every definition, the way `route:list` shows every route: type, verb, its
  * name (what `story()` references it by), the action it came from (`PostStory@requestReview`, as route:list shows
- * `Controller@method`), what it says with and without an actor, its icon
- * and intent, its group headlines, the period they group per, what it
+ * `Controller@method`), what it says with and without an actor, its icon,
+ * intent and rail, its group headlines, the period they group per, what it
  * keeps the latest of, the `file:line` it was written on, its story
  * middleware and its role constraints.
  *
@@ -70,7 +70,7 @@ class ListCommand extends Command
         $middleware = $this->output->isVerbose();
 
         $this->table(
-            ['Type', 'Verb', 'Name', 'Action', 'Headline', 'Anonymous headline', 'Icon', 'Intent', 'Groups', 'Period', 'Keep latest', 'Noun', 'Idempotent', 'Override', 'Source', ...($middleware ? ['Middleware', 'Where'] : [])],
+            ['Type', 'Verb', 'Name', 'Action', 'Headline', 'Anonymous headline', 'Icon', 'Intent', 'Rail', 'Groups', 'Period', 'Keep latest', 'Noun', 'Idempotent', 'Override', 'Source', ...($middleware ? ['Middleware', 'Where'] : [])],
             array_map(fn (array $row) => [
                 $row['type'],
                 $row['verb'],
@@ -80,6 +80,7 @@ class ListCommand extends Command
                 $row['anonymous_headline'] ?? '',
                 $row['icon'] ?? '',
                 $row['intent'] ?? '',
+                $row['rail'] ?? '',
                 implode("\n", array_map(
                     fn (string $axis, ?string $headline) => $headline === null ? $axis : "{$axis}: {$headline}",
                     array_keys($row['groups']),
@@ -101,7 +102,7 @@ class ListCommand extends Command
     }
 
     /**
-     * @return list<array{type: string, verb: string, name: string|null, action: string|null, headline: string|null, anonymous_headline: string|null, icon: string|null, intent: string|null, groups: array<string, string|null>, keep_latest: string|null, noun: string|null, idempotent: bool, period: string|null, source: string, override: bool, middleware: list<string>, where: list<string>}>
+     * @return list<array{type: string, verb: string, name: string|null, action: string|null, headline: string|null, anonymous_headline: string|null, icon: string|null, intent: string|null, rail: string|null, groups: array<string, string|null>, keep_latest: string|null, noun: string|null, idempotent: bool, period: string|null, source: string, override: bool, middleware: list<string>, where: list<string>}>
      */
     protected function rows(StoryfeedManager $storyfeed): array
     {
@@ -122,7 +123,7 @@ class ListCommand extends Command
     }
 
     /**
-     * @return array{type: string, verb: string, name: string|null, action: string|null, headline: string|null, anonymous_headline: string|null, icon: string|null, intent: string|null, groups: array<string, string|null>, keep_latest: string|null, noun: string|null, idempotent: bool, period: string|null, source: string, override: bool, middleware: list<string>, where: list<string>}
+     * @return array{type: string, verb: string, name: string|null, action: string|null, headline: string|null, anonymous_headline: string|null, icon: string|null, intent: string|null, rail: string|null, groups: array<string, string|null>, keep_latest: string|null, noun: string|null, idempotent: bool, period: string|null, source: string, override: bool, middleware: list<string>, where: list<string>}
      */
     protected function row(Verb $definition, string $type, StoryfeedManager $storyfeed): array
     {
@@ -142,6 +143,7 @@ class ListCommand extends Command
             'anonymous_headline' => $this->describe($definition->anonymousTemplate()),
             'icon' => $definition->iconToken(),
             'intent' => $definition->glyphIntent(),
+            'rail' => $definition->railLead(),
             'groups' => $groups,
             'period' => $this->period($definition, $type, $storyfeed),
             'keep_latest' => $this->keepLatest($definition),
@@ -255,8 +257,8 @@ class ListCommand extends Command
     }
 
     /**
-     * @param  list<array{type: string, verb: string, name: string|null, action: string|null, headline: string|null, anonymous_headline: string|null, icon: string|null, intent: string|null, groups: array<string, string|null>, keep_latest: string|null, noun: string|null, idempotent: bool, period: string|null, source: string, override: bool, middleware: list<string>, where: list<string>}>  $rows
-     * @return list<array{type: string, verb: string, name: string|null, action: string|null, headline: string|null, anonymous_headline: string|null, icon: string|null, intent: string|null, groups: array<string, string|null>, keep_latest: string|null, noun: string|null, idempotent: bool, period: string|null, source: string, override: bool, middleware: list<string>, where: list<string>}>
+     * @param  list<array{type: string, verb: string, name: string|null, action: string|null, headline: string|null, anonymous_headline: string|null, icon: string|null, intent: string|null, rail: string|null, groups: array<string, string|null>, keep_latest: string|null, noun: string|null, idempotent: bool, period: string|null, source: string, override: bool, middleware: list<string>, where: list<string>}>  $rows
+     * @return list<array{type: string, verb: string, name: string|null, action: string|null, headline: string|null, anonymous_headline: string|null, icon: string|null, intent: string|null, rail: string|null, groups: array<string, string|null>, keep_latest: string|null, noun: string|null, idempotent: bool, period: string|null, source: string, override: bool, middleware: list<string>, where: list<string>}>
      */
     protected function filter(array $rows): array
     {

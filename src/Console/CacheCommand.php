@@ -144,7 +144,7 @@ class CacheCommand extends Command
 
         $count = count($definitions);
         $keys = count($compiled['grammar']) + count($compiled['aggregateGrammar']) + count($compiled['actorlessGrammar'])
-            + count($compiled['icons']) + count($compiled['glyphIntents']) + count($compiled['nouns']) + count($compiled['objectTypes']);
+            + count($compiled['icons']) + count($compiled['glyphIntents']) + count($compiled['rails']) + count($compiled['nouns']) + count($compiled['objectTypes']);
 
         $this->info("Cached {$count} definitions ({$keys} registry entries) to {$path}.");
 

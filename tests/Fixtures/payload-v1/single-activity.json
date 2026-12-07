@@ -12,6 +12,7 @@
             "bindings": null,
             "glyph": null,
             "glyph_intent": null,
+            "rail": null,
             "actor": null,
             "object": {
                 "type": "delivery",
