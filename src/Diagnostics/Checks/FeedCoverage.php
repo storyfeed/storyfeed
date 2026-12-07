@@ -101,6 +101,17 @@ class FeedCoverage extends Check
                 if ($filters[$name]->isEmpty() && $builder->declaredUnrestricted()) {
                     $unrestricted[] = $name;
                 }
+
+                // An audience feed with no allowlist throws on every read.
+                if (($audience = $builder->declaredAudience()) !== null && ! $filters[$name]->hasAllowlist()) {
+                    yield Finding::error(
+                        'feeds.audience_unrestricted',
+                        "Feed `{$name}` is read by the `{$audience}` audience but declares no only() allowlist, "
+                        .'so reading it throws FeedMisconfigured. Name the verbs that audience sees with only([...]). '
+                        ."Declared in {$definition->source}.",
+                        ['feed' => $name, 'audience' => $audience, 'source' => $definition->source],
+                    );
+                }
             } catch (Throwable $e) {
                 yield Finding::warning(
                     'feeds.preset_failed',

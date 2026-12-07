@@ -152,6 +152,13 @@ class StoryfeedManager
     protected array $rails = [];
 
     /**
+     * The audiences each verb shares its bodies with, authored with ->sharesBodiesWith().
+     *
+     * @var array<string, list<string>>
+     */
+    protected array $bodyAudiences = [];
+
+    /**
      * @var array<string, string|FeedNoun> plural forms keyed 'type' or 'type.verb'
      */
     protected array $nouns = [];
@@ -1566,6 +1573,7 @@ class StoryfeedManager
         $this->icons = [...$compiled['icons'], ...$this->icons];
         $this->glyphIntents = [...$compiled['glyphIntents'], ...$this->glyphIntents];
         $this->rails = [...$compiled['rails'], ...$this->rails];
+        $this->bodyAudiences = [...$compiled['bodyAudiences'], ...$this->bodyAudiences];
         $this->nouns = [...$compiled['nouns'], ...$this->nouns];
         $this->objectTypes = [...$compiled['objectTypes'], ...$this->objectTypes];
         $this->resolvedObjectTypes = [];
@@ -1715,7 +1723,7 @@ class StoryfeedManager
      * with the Story facade (2026-09-23): actorless grammar, nouns and object
      * types.
      *
-     * @param  array{grammar: array<string, string|Closure|FeedHeadline>, aggregateGrammar: array<string, string|Closure|FeedHeadline>, actorlessGrammar?: array<string, string|Closure|FeedHeadline>, icons: array<string, string>, glyphIntents?: array<string, string>, rails?: array<string, string>, nouns?: array<string, string|FeedNoun>, objectTypes?: array<string, ObjectType|string>, verbs: array<string, mixed>, missing?: array<string, list<string>>, missingGrammar?: array<string, string|Closure|FeedHeadline>, forget?: array<string, bool>, retention?: array<string, string>, casts?: array<string, array<string, string|list<string>>>, keepLatest?: array<string, array{per: list<string>, within: string|null}>, periods?: array<string, string>, featured?: array<string, string>, bursts?: array<string, array{within: string, ceiling: string}>, queue?: array<string, array{connection?: string, queue?: string, delay?: int, afterCommit?: bool, deleteWhenMissingModels?: bool, idempotent?: bool}>, middleware?: array<string, array{middleware: list<string|Closure>, excluded: list<string>}>, actors?: array<string, string>, actions?: array<string, array{uses: string, request: bool, parts: array<string, string>|null}>, names?: array<string, string>, wheres?: array<string, array<string, list<string>>>}  $compiled
+     * @param  array{grammar: array<string, string|Closure|FeedHeadline>, aggregateGrammar: array<string, string|Closure|FeedHeadline>, actorlessGrammar?: array<string, string|Closure|FeedHeadline>, icons: array<string, string>, glyphIntents?: array<string, string>, rails?: array<string, string>, bodyAudiences?: array<string, list<string>>, nouns?: array<string, string|FeedNoun>, objectTypes?: array<string, ObjectType|string>, verbs: array<string, mixed>, missing?: array<string, list<string>>, missingGrammar?: array<string, string|Closure|FeedHeadline>, forget?: array<string, bool>, retention?: array<string, string>, casts?: array<string, array<string, string|list<string>>>, keepLatest?: array<string, array{per: list<string>, within: string|null}>, periods?: array<string, string>, featured?: array<string, string>, bursts?: array<string, array{within: string, ceiling: string}>, queue?: array<string, array{connection?: string, queue?: string, delay?: int, afterCommit?: bool, deleteWhenMissingModels?: bool, idempotent?: bool}>, middleware?: array<string, array{middleware: list<string|Closure>, excluded: list<string>}>, actors?: array<string, string>, actions?: array<string, array{uses: string, request: bool, parts: array<string, string>|null}>, names?: array<string, string>, wheres?: array<string, array<string, list<string>>>}  $compiled
      * @param  list<string>  $stories  the Story classes the manifest was compiled from
      */
     public function useCompiledStories(array $compiled, array $stories = []): static
@@ -1724,6 +1732,7 @@ class StoryfeedManager
 
         $compiled['glyphIntents'] ??= [];
         $compiled['rails'] ??= [];
+        $compiled['bodyAudiences'] ??= [];
         $compiled['actorlessGrammar'] ??= [];
         $compiled['nouns'] ??= [];
         $compiled['objectTypes'] ??= [];
@@ -1869,6 +1878,7 @@ class StoryfeedManager
             'icons' => $signature($this->icons),
             'glyphIntents' => $signature($this->glyphIntents),
             'rails' => $signature($this->rails),
+            'bodyAudiences' => $signature(array_map(fn (array $audiences) => implode(',', $audiences), $this->bodyAudiences)),
             'nouns' => $signature($this->nouns),
             'objectTypes' => $signature($this->objectTypes),
             'verbs' => [...$signature($this->verbs), ...array_keys($this->declaredVerbs)],
@@ -2356,6 +2366,25 @@ class StoryfeedManager
         $this->ensureStoriesCompiled();
 
         return $this->glyphIntents;
+    }
+
+    /**
+     * Whether an object type + verb shares its entity bodies and node `data`
+     * with an audience feed's audience (same order as the rail).
+     */
+    public function sharesBodiesWith(?string $type, string $verb, string $audience): bool
+    {
+        $this->ensureStoriesCompiled();
+
+        return in_array($audience, $this->resolve($this->bodyAudiences, $type, $verb) ?? [], true);
+    }
+
+    /** @return array<string, list<string>> */
+    public function registeredBodyAudiences(): array
+    {
+        $this->ensureStoriesCompiled();
+
+        return $this->bodyAudiences;
     }
 
     /** @return array<string, string> */

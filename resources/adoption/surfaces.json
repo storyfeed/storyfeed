@@ -175,7 +175,8 @@
           "Storyfeed\\ComposedFeed",
           "Storyfeed\\FeedPaginator",
           "Storyfeed\\FeedSimplePaginator",
-          "Storyfeed\\FeedResult"
+          "Storyfeed\\FeedResult",
+          "Storyfeed\\Contracts\\HasAudienceIdentity"
         ]
       },
       "handRolled": [

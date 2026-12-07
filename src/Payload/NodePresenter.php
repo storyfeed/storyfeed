@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Contracts\Database\Eloquent\CastsInboundAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Storyfeed\Contracts\HasAudienceIdentity;
 use Storyfeed\FeedContext;
 use Storyfeed\FeedHeadline;
 use Storyfeed\FeedLink;
@@ -15,6 +16,7 @@ use Storyfeed\Grouping\Anchor;
 use Storyfeed\Grouping\Group;
 use Storyfeed\Models\Activity;
 use Storyfeed\Models\FeedTombstone;
+use Storyfeed\Models\Party;
 use Storyfeed\Models\Snapshot;
 use Storyfeed\Sources\Entry;
 use Storyfeed\StoryfeedManager;
@@ -23,8 +25,10 @@ use Storyfeed\Support\ActivityRoles;
 use Storyfeed\Support\Avatar;
 use Storyfeed\Support\Bindings;
 use Storyfeed\Support\Chronology;
+use Storyfeed\Support\FeedItem;
 use Storyfeed\Support\LinkResolver;
 use Storyfeed\Support\ModelHydrator;
+use Storyfeed\Support\MorphResolver;
 use Storyfeed\Support\TombstoneRules;
 use Throwable;
 use WeakMap;
@@ -88,6 +92,12 @@ class NodePresenter
      * dropped ones are never presented.
      */
     protected ?int $childrenCap = null;
+
+    /** The audience this page is read by (`FeedBuilder::audience()`), or null for the staff feed. */
+    protected ?string $audience = null;
+
+    /** @var Model|array<string, mixed>|null who stands in for a HasAudienceIdentity model that opts out */
+    protected Model|array|null $audienceFallback = null;
 
     /**
      * Models the host already loaded, offered to each page's identity map
@@ -173,6 +183,22 @@ class NodePresenter
         $presenter->feed = $feed;
         $presenter->contexts = null;
         $presenter->fields = null;
+
+        return $presenter;
+    }
+
+    /**
+     * The same presenter, presenting for an audience: HasAudienceIdentity
+     * entities replaced, bodies and data stripped unless the verb shares
+     * them. A copy, for the reason forFeed() is.
+     *
+     * @param  Model|array<string, mixed>|null  $fallback
+     */
+    public function forAudience(?string $audience, Model|array|null $fallback = null): static
+    {
+        $presenter = clone $this;
+        $presenter->audience = $audience;
+        $presenter->audienceFallback = $fallback;
 
         return $presenter;
     }
@@ -320,7 +346,7 @@ class NodePresenter
             ? $this->render($this->storyfeed->missingTemplate($type, $this->field($activity, 'verb')), $activity, $type)
             : [null, null, []];
 
-        return [
+        return $this->forAudienceHeadlines([
             'kind' => 'activity',
             'id' => $this->field($activity, 'uid'),
             'verb' => $this->field($activity, 'verb'),
@@ -367,7 +393,7 @@ class NodePresenter
             // otherwise; null draws no entity body. A featured role that is
             // empty draws none either; the row is never hidden.
             'featured' => self::featured($activity),
-            'data' => $this->field($activity, 'data'),
+            'data' => $this->sharesBodies($activity) ? $this->field($activity, 'data') : null,
             // Additive (2026-09-23): the roles whose entity was deleted, and
             // whether one of them is constitutive for this verb, so the
             // activity is redundant as news though still true as history.
@@ -386,7 +412,35 @@ class NodePresenter
             // tombstone. See docs/payload.md, tombstones.
             'missing_headline_template' => $missingTemplate,
             'missing_headline' => $missingHeadline,
-        ];
+        ]);
+    }
+
+    /**
+     * An audience node's finished text, rendered only from what the audience
+     * sees. A closure's finished text was written from the real entities, so
+     * it is dropped; every template is filled from the node's replaced
+     * entities instead. Bindings are app-supplied text nobody can trace back
+     * to an entity, so an audience node carries none.
+     *
+     * @param  array<string, mixed>  $node
+     * @return array<string, mixed>
+     */
+    private function forAudienceHeadlines(array $node): array
+    {
+        if ($this->audience === null) {
+            return $node;
+        }
+
+        $node['bindings'] = null;
+        $node['headline'] = $node['headline_template'] === null ? null
+            : FeedItem::of([...$node, 'headline' => null])->headline()->toString();
+
+        if (array_key_exists('missing_headline', $node)) {
+            $node['missing_headline'] = $node['missing_headline_template'] === null ? null
+                : FeedItem::of([...$node, 'headline_template' => $node['missing_headline_template'], 'headline' => null])->headline()->toString();
+        }
+
+        return $node;
     }
 
     /**
@@ -909,7 +963,7 @@ class NodePresenter
             'distinct_tombstoned' => $distinctTombstoned,
         ];
 
-        return $node;
+        return $this->forAudienceHeadlines($node);
     }
 
     /**
@@ -962,7 +1016,7 @@ class NodePresenter
             // "Dana, Sam and a former customer" over "a former customer, a
             // former customer and Dana". Curation, not contract.
             $sample[$key] = array_map(
-                fn (array $entry) => $this->entity($entry[1], $entry[2], $entry[0]->{$relation}),
+                fn (array $entry) => $this->entityOn($entry[0], $entry[1], $entry[2], $entry[0]->{$relation}),
                 array_slice([...$live, ...$removed], 0, is_int($limit) && $limit > 0 ? $limit : 3),
             );
 
@@ -1012,7 +1066,7 @@ class NodePresenter
             $removed += $type === FeedTombstone::MORPH_ALIAS ? 1 : 0;
 
             if (count($entries) < $limit) {
-                $entries[] = $this->entity($type, $roles["{$role}_id"] ?? null, $member->{'cached'.ucfirst($role)});
+                $entries[] = $this->entityOn($member, $type, $roles["{$role}_id"] ?? null, $member->{'cached'.ucfirst($role)});
             }
         }
 
@@ -1067,12 +1121,154 @@ class NodePresenter
         return $role === null ? null : (in_array($role, ActivityRoles::PAYLOAD, true) ? $role : 'object');
     }
 
+    /** The activity entity() is presenting for, which decides whether an audience sees its body. */
+    private ?Activity $entityActivity = null;
+
+    /**
+     * entity(), for an entity appearing on this activity.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function entityOn(Activity $activity, ?string $type, int|string|null $id, ?Snapshot $snapshot): ?array
+    {
+        $previous = $this->entityActivity;
+        $this->entityActivity = $activity;
+
+        try {
+            return $this->entity($type, $id, $snapshot);
+        } finally {
+            $this->entityActivity = $previous;
+        }
+    }
+
     /** @return array<string, mixed>|null */
     protected function entity(?string $type, int|string|null $id, ?Snapshot $snapshot): ?array
     {
         if ($type === null) {
             return null;
         }
+
+        if ($this->audience !== null && ($identity = $this->audienceIdentity($type, $id, $snapshot)) !== false) {
+            return $identity === null ? null : $this->identityEntity($identity);
+        }
+
+        $entity = $this->presentEntity($type, $id, $snapshot);
+
+        if ($this->audience !== null && $entity['body'] !== null && ($this->entityActivity === null || ! $this->sharesBodies($this->entityActivity))) {
+            $entity['body'] = null;
+        }
+
+        return $this->mapEntity($entity);
+    }
+
+    /**
+     * Whether this page's audience sees the activity's bodies and data:
+     * always on the staff feed, else only when its verb shares them.
+     */
+    protected function sharesBodies(Activity $activity): bool
+    {
+        if ($this->audience === null) {
+            return true;
+        }
+
+        $verb = $this->field($activity, 'verb');
+
+        return is_string($verb) && $this->storyfeed->sharesBodiesWith($this->objectType($activity), $verb, $this->audience);
+    }
+
+    /**
+     * What an audience sees in place of the entity: false when its model does
+     * not implement HasAudienceIdentity (it passes through), else the identity
+     * it opts into, the fallback, or null for no entity. A model that cannot be
+     * loaded is never shown: it is replaced as though it opted out.
+     *
+     * @return array<string, mixed>|Model|false|null
+     */
+    private function audienceIdentity(string $type, int|string|null $id, ?Snapshot $snapshot): array|Model|false|null
+    {
+        $class = MorphResolver::classFor($type);
+
+        if ($class === null || ! is_subclass_of($class, HasAudienceIdentity::class)) {
+            return false;
+        }
+
+        $model = $snapshot === null ? null : ModelHydrator::carried($snapshot);
+        $model ??= $id === null ? null : ($this->hydrator ?? new ModelHydrator(true))->model($type, $id);
+        $model ??= $id === null ? null : MorphResolver::feedable($type, $id);
+        $identity = $model instanceof HasAudienceIdentity ? $model->feedIdentityFor((string) $this->audience) : null;
+
+        return $identity ?? $this->audienceFallback;
+    }
+
+    /**
+     * The entity an audience sees for an opted-in identity or the fallback:
+     * nothing of the original but what the identity names.
+     *
+     * @param  array<string, mixed>|Model  $identity
+     * @return array<string, mixed>|null
+     */
+    private function identityEntity(array|Model $identity): ?array
+    {
+        if ($identity instanceof Model) {
+            if ($identity instanceof Party) {
+                $identity = ['type' => $identity->getMorphClass(), 'id' => $identity->key, 'label' => $identity->name];
+            } else {
+                $label = method_exists($identity, 'toFeed') ? $identity->toFeed()->label : null;
+                $identity = ['type' => $identity->getMorphClass(), 'id' => $identity->getKey(), 'label' => $label];
+            }
+        }
+
+        $type = is_string($identity['type'] ?? null) ? $identity['type'] : 'storyfeed.identity';
+        $id = isset($identity['id']) && (is_string($identity['id']) || is_int($identity['id'])) ? (string) $identity['id'] : null;
+        $label = is_string($identity['label'] ?? null) ? $identity['label'] : null;
+        $media = is_array($identity['media'] ?? null) ? [...Avatar::EMPTY, ...$identity['media']] : null;
+        $slots = Avatar::fill($media, $type, $id, $label);
+
+        $ref = '';
+        if ($this->mediaMap !== null) {
+            $entry = ['link' => null, 'media' => $slots];
+            $ref = 'm'.substr(hash('xxh128', (string) json_encode($entry, JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)), 0, 16);
+            $this->mediaMap[$ref] ??= $entry;
+        }
+
+        return $this->mapEntity([
+            'type' => $type,
+            'id' => $id,
+            'label' => $label,
+            'link' => null,
+            'data' => [],
+            'media' => $slots,
+            'media_ref' => $this->mediaMap === null ? null : $ref,
+            'entity_ref' => null,
+            'body' => null,
+            'tombstone' => null,
+        ]);
+    }
+
+    /**
+     * The entity with its `entity_ref`, entered in the page's entity map.
+     *
+     * @param  array<string, mixed>|null  $entity
+     * @return array<string, mixed>|null
+     */
+    private function mapEntity(?array $entity): ?array
+    {
+        if ($entity === null || $this->entityMap === null) {
+            return $entity;
+        }
+
+        // A content hash over everything the entity serializes, as
+        // `media_ref` is over its pair: the same entity on one page shares
+        // one entry, and two versions of it can't collide.
+        $entity['entity_ref'] = 'e'.substr(hash('xxh128', (string) json_encode($entity, JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)), 0, 16);
+        $this->entityMap[$entity['entity_ref']] ??= $entity;
+
+        return $entity;
+    }
+
+    /** @return array<string, mixed> */
+    private function presentEntity(string $type, int|string|null $id, ?Snapshot $snapshot): array
+    {
 
         $data = $this->snapshotJson($snapshot, 'data') ?? [];
         $snapshotLabel = $this->snapshotPlain($snapshot, 'label');
@@ -1132,16 +1328,6 @@ class NodePresenter
                 'attributedTo' => $this->snapshotPlain($snapshot, 'attributed_to'),
             ], fn ($value) => $value !== null),
         ];
-
-        if ($this->entityMap === null) {
-            return $entity;
-        }
-
-        // A content hash over everything the entity serializes, as
-        // `media_ref` is over its pair: the same entity on one page shares
-        // one entry, and two versions of it can't collide.
-        $entity['entity_ref'] = 'e'.substr(hash('xxh128', (string) json_encode($entity, JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)), 0, 16);
-        $this->entityMap[$entity['entity_ref']] ??= $entity;
 
         return $entity;
     }
@@ -1297,8 +1483,8 @@ class NodePresenter
         $entities = [];
         foreach (ActivityRoles::PAYLOAD as $role) {
             $type = $roles["{$role}_type"] ?? null;
-            $entities[$role] = $type === null ? null : $this->entity(
-                $type, $roles["{$role}_id"] ?? null, $this->field($activity, 'cached'.ucfirst($role)),
+            $entities[$role] = $type === null ? null : $this->entityOn(
+                $activity, $type, $roles["{$role}_id"] ?? null, $this->field($activity, 'cached'.ucfirst($role)),
             );
         }
 

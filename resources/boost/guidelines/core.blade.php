@@ -151,6 +151,8 @@ $order->storyfeed()->get(); // the same as involving($order)
 </code-snippet>
 @endverbatim
 
+An audience feed (`->only([...])->audience('customer', fallback: $party)`) is the staff log seen by an external reader: it must declare `only()` or reading it throws `FeedMisconfigured`; models implementing `Storyfeed\Contracts\HasAudienceIdentity` show only what `feedIdentityFor($audience)` returns (else the fallback, else nothing); and entity bodies and node `data` are null unless the verb `sharesBodiesWith('customer')`. Headlines are never reworded: `headline` is filled from the template with the replaced entities, a headline closure's finished text is dropped, and `bindings` is null.
+
 ### Rendering
 
 Use `storyfeed/ui` (Tailwind v4 and the Typography plugin) with @verbatim`<x-storyfeed::feed :page="$page" />`@endverbatim, or iterate the page yourself. Each item is a `Storyfeed\Support\FeedItem` with `headline()`, `actor()`, `publishedAt()`, `children()` and `count()`.

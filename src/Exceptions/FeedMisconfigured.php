@@ -65,6 +65,21 @@ class FeedMisconfigured extends InvalidArgumentException
     }
 
     /**
+     * An audience feed with no allowlist. An external reader sees only the
+     * verbs somebody chose for them; except() alone would show them every
+     * verb recorded tomorrow.
+     */
+    public static function audienceUnrestricted(string $audience): self
+    {
+        return new self(
+            "This feed is read by the [{$audience}] audience but declares no only() allowlist. "
+            .'An audience feed shows an external reader exactly the verbs chosen for them: name them '
+            .'with only([...]). except() alone is not enough, because a verb recorded tomorrow would '
+            .'reach them without anyone deciding it should.'
+        );
+    }
+
+    /**
      * Rebinding a Feed's scope at the call site.
      *
      * The verb allowlist is unwidenable for free — only(A) then only(B) is

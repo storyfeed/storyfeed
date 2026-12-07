@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Audience feeds: `FeedBuilder::audience($audience, fallback: ...)` reads a feed as an external reader sees it. It must declare `only()` or reading it throws `FeedMisconfigured`; a model implementing the new `Storyfeed\Contracts\HasAudienceIdentity` appears only as the identity `feedIdentityFor($audience)` returns, or as the fallback; entity bodies and node `data` are null unless the verb `Verb::sharesBodiesWith(...)` / `Story::sharesBodiesWith()` that audience. `Storyfeed::sharesBodiesWith()` and `registeredBodyAudiences()` read the registry, `storyfeed:list` shows it, and doctor reports `feeds.audience_unrestricted`. On an audience feed `headline` is rendered from the replaced entities (a headline closure's finished text is dropped), and `bindings` is null. (#302)
+
 ## v0.31.0 - 2026-12-07
 
 ### Added

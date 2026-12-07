@@ -120,6 +120,16 @@ class FeedBuilder
      */
     protected bool $unrestricted = false;
 
+    /** The external audience this feed is read by, or null for the staff feed. */
+    protected ?string $audience = null;
+
+    /**
+     * Who stands in for a HasAudienceIdentity model that opts out: a Party, a model or an identity array.
+     *
+     * @var Model|array<string, mixed>|null
+     */
+    protected Model|array|null $audienceFallback = null;
+
     /**
      * Roles a Feed class bound as its subject, and may not be rebound.
      *
@@ -476,6 +486,38 @@ class FeedBuilder
         $this->unrestricted = true;
 
         return $this;
+    }
+
+    /**
+     * Read this feed as an external audience sees it: a customer, member or
+     * guest looking at the same activity log through a lens.
+     *
+     *   'portal' => fn (FeedBuilder $feed) => $feed
+     *       ->only(['comment', 'deliver'])
+     *       ->audience('customer', fallback: Party::make('Support team')),
+     *
+     * Three things change, and headlines are not among them. The feed must
+     * declare only() (before or after this call), or reading it throws. Every
+     * entity whose model implements HasAudienceIdentity is replaced by the
+     * identity it returns for this audience, or by `$fallback` when it
+     * returns null (no entity when there is no fallback). And entity bodies
+     * and node `data` are null unless the verb `sharesBodiesWith()` this
+     * audience.
+     *
+     * @param  Model|array{label?: string|null, id?: int|string|null, media?: array<string, mixed>|null}|null  $fallback
+     */
+    public function audience(string $audience, Model|array|null $fallback = null): static
+    {
+        $this->audience = $audience;
+        $this->audienceFallback = $fallback;
+
+        return $this;
+    }
+
+    /** The audience this feed is read by, or null for the staff feed. */
+    public function declaredAudience(): ?string
+    {
+        return $this->audience;
     }
 
     /**
@@ -1409,7 +1451,13 @@ class FeedBuilder
      */
     protected function presenter(): NodePresenter
     {
-        return app(NodePresenter::class)->forFeed($this->feed)->withSamples($this->samples)->withChildren($this->children)->withModels($this->remembered);
+        // Every read builds its page through here, so this is where an
+        // audience feed without an allowlist is refused.
+        if ($this->audience !== null && ! $this->declaredVerbFilter()->hasAllowlist()) {
+            throw FeedMisconfigured::audienceUnrestricted($this->audience);
+        }
+
+        return app(NodePresenter::class)->forFeed($this->feed)->forAudience($this->audience, $this->audienceFallback)->withSamples($this->samples)->withChildren($this->children)->withModels($this->remembered);
     }
 
     protected function logPage(Carbon $now): FeedPage

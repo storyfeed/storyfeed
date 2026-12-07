@@ -42,6 +42,7 @@ use Storyfeed\StoryfeedManager;
  *     icons: array<string, string>,
  *     glyphIntents: array<string, string>,
  *     rails: array<string, string>,
+ *     bodyAudiences: array<string, list<string>>,
  *     nouns: array<string, string|FeedNoun>,
  *     objectTypes: array<string, ObjectType|string>,
  *     verbs: array<string, mixed>,
@@ -65,7 +66,7 @@ use Storyfeed\StoryfeedManager;
 class CompileStories
 {
     /** The registries a compile produces, in the order they are applied. */
-    public const REGISTRIES = ['grammar', 'aggregateGrammar', 'actorlessGrammar', 'icons', 'glyphIntents', 'rails', 'nouns', 'objectTypes', 'verbs', 'missing', 'missingGrammar', 'forget', 'retention', 'casts', 'keepLatest', 'periods', 'featured', 'bursts', 'queue', 'middleware', 'actors', 'actions', 'names', 'wheres'];
+    public const REGISTRIES = ['grammar', 'aggregateGrammar', 'actorlessGrammar', 'icons', 'glyphIntents', 'rails', 'bodyAudiences', 'nouns', 'objectTypes', 'verbs', 'missing', 'missingGrammar', 'forget', 'retention', 'casts', 'keepLatest', 'periods', 'featured', 'bursts', 'queue', 'middleware', 'actors', 'actions', 'names', 'wheres'];
 
     /**
      * @param  array<int, Verb>  $definitions
@@ -79,6 +80,7 @@ class CompileStories
         $icons = [];
         $glyphIntents = [];
         $rails = [];
+        $bodyAudiences = [];
         $nouns = [];
         $objectTypes = [];
         $verbs = [];
@@ -172,6 +174,11 @@ class CompileStories
                 if (($rail = $definition->railLead()) !== null) {
                     $this->claim($owners, 'rails', $key, $source);
                     $rails[$key] = $rail;
+                }
+
+                if (($audiences = $definition->bodyAudiences()) !== []) {
+                    $this->claim($owners, 'bodyAudiences', $key, $source);
+                    $bodyAudiences[$key] = $audiences;
                 }
 
                 if (($noun = $definition->nounForms()) !== null) {
@@ -365,6 +372,7 @@ class CompileStories
             'icons' => $icons,
             'glyphIntents' => $glyphIntents,
             'rails' => $rails,
+            'bodyAudiences' => $bodyAudiences,
             'nouns' => $nouns,
             'objectTypes' => $objectTypes,
             'verbs' => $verbs,

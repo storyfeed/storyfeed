@@ -63,6 +63,7 @@ it('names every public facade method an app would use', function () {
         'registeredIcons' => 'registry reader',
         'registeredGlyphIntents' => 'registry reader',
         'registeredRails' => 'registry reader',
+        'registeredBodyAudiences' => 'registry reader',
         'registeredVerbs' => 'registry reader',
         'registeredObjectTypes' => 'registry reader',
         'registeredFeeds' => 'registry reader',

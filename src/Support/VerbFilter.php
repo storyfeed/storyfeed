@@ -65,6 +65,12 @@ final class VerbFilter
         return $copy;
     }
 
+    /** Whether any rule is an allowlist (only()): what an audience feed needs, since except() alone admits tomorrow's verbs. */
+    public function hasAllowlist(): bool
+    {
+        return in_array(true, array_column($this->rules, 'allow'), true);
+    }
+
     public function isEmpty(): bool
     {
         return $this->rules === [];

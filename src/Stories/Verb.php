@@ -76,6 +76,9 @@ final class Verb
 
     protected ?string $rail = null;
 
+    /** @var list<string> the audiences this verb's bodies are shown to */
+    protected array $bodyAudiences = [];
+
     /** @var array<string, string|list<string>>|null */
     protected ?array $casts = null;
 
@@ -250,6 +253,10 @@ final class Verb
 
             if ($instance->intent() !== null) {
                 $definition = $definition->intent($instance->intent());
+            }
+
+            if ($instance->sharesBodiesWith() !== []) {
+                $definition = $definition->sharesBodiesWith(...$instance->sharesBodiesWith());
             }
 
             if ($instance->rail() !== null) {
@@ -441,6 +448,24 @@ final class Verb
         $this->rail = self::assertRail($lead);
 
         return $this;
+    }
+
+    /**
+     * The audiences (`FeedBuilder::audience()`) that see this verb's entity
+     * bodies and node `data`. On every other audience feed they are null;
+     * the staff feed is unaffected. Compiles to the body-audience registry.
+     */
+    public function sharesBodiesWith(string ...$audiences): self
+    {
+        $this->bodyAudiences = array_values(array_unique([...$this->bodyAudiences, ...$audiences]));
+
+        return $this;
+    }
+
+    /** @return list<string> */
+    public function bodyAudiences(): array
+    {
+        return $this->bodyAudiences;
     }
 
     /**
@@ -1487,6 +1512,7 @@ final class Verb
             'icon' => $this->icon,
             'intent' => $this->intent,
             'rail' => $this->rail,
+            'bodyAudiences' => $this->bodyAudiences === [] ? null : $this->bodyAudiences,
             'casts' => $this->casts === null ? null : array_map(
                 fn (string $key, string|array $cast) => $key.'='.implode(',', (array) $cast),
                 array_keys($this->casts),

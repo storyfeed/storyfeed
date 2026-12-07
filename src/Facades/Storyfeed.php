@@ -64,6 +64,8 @@ use Storyfeed\Testing\StoryfeedFake;
  * @method static array<string, string> registeredIcons()
  * @method static array<string, string> registeredGlyphIntents()
  * @method static array<string, string> registeredRails()
+ * @method static bool sharesBodiesWith(?string $type, string $verb, string $audience)
+ * @method static array<string, list<string>> registeredBodyAudiences()
  * @method static array<string, \Storyfeed\ActivityStreams\ActivityType|string> registeredVerbs()
  * @method static array<string, \Storyfeed\ActivityStreams\ObjectType|string> registeredObjectTypes()
  * @method static \Storyfeed\FeedableRegistration<TModel> feedable<TModel of \Illuminate\Database\Eloquent\Model>(class-string<TModel> $class)

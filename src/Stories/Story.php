@@ -198,6 +198,18 @@ abstract class Story implements PublishesToFeed
     }
 
     /**
+     * The audiences (`FeedBuilder::audience()`) that see this story's entity
+     * bodies and node `data`. Empty, the default, strips them on every
+     * audience feed.
+     *
+     * @return list<string>
+     */
+    public function sharesBodiesWith(): array
+    {
+        return [];
+    }
+
+    /**
      * How this activity's data keys read back, as a model's `casts()`: an
      * enum, a date, `AsCollection::of(LineItem::class)`, a `Castable` class.
      * `$activity->get('order')` in a headline closure answers the cast value;
