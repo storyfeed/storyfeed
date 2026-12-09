@@ -190,8 +190,8 @@
           "kind": "file-name",
           "globs": [
             "resources/js/**/*Timeline*.vue",
-            "resources/js/**/*Activity*.vue",
-            "resources/js/**/*History*.vue"
+            "resources/js/**/*ActivityFeed*.vue",
+            "resources/js/**/*ActivityLog*.vue"
           ]
         }
       ],
