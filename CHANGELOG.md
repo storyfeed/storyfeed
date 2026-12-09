@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.31.1 - 2026-12-09
+
+### Fixed
+
+- The `activity.query` adoption surface no longer reports an app as hand-rolled for Vue files that merely contain "Activity" or "History" in their names; its file-name signals are now `*Timeline*`, `*ActivityFeed*` and `*ActivityLog*`. (#305)
+
 ## v0.31.0 - 2026-12-07
 
 ### Added
