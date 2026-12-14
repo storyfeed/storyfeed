@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Storyfeed\Facades\Story;
 use Storyfeed\Facades\Storyfeed;
 use Storyfeed\Grouping\Axis;
@@ -121,4 +122,39 @@ it('inserts custom axes at an explicit priority with before:', function () {
 
     expect(fn () => Storyfeed::axes([Axis::make('x')->key('v:d')], before: 'nope'))
         ->toThrow(InvalidArgumentException::class, 'nope');
+});
+
+it('decides eligibility the same while counting a cluster only up to its minimum', function () {
+    Storyfeed::axes([
+        Axis::make('scene')->key('ca!:cid!:d')->eligibleWhenDistinct('actor', min: 2),
+        Axis::make('crowd')->key('v:ca!:cid!:d')->eligibleWhenMembers(3),
+    ], merge: false);
+    Storyfeed::axes([Axis::make('repeat')->key('aa:aid:v:oa:ta:tid:d')->fallback()]);
+
+    $project = Customer::create(['name' => 'Brand Refresh']);
+    $bob = User::create(['name' => 'Bob', 'email' => 'bob@example.com']);
+    $sally = User::create(['name' => 'Sally', 'email' => 'sally@example.com']);
+    $comment = fn (User $actor) => Storyfeed::activity()->actor($actor)->verb('note', 'Draft')->context($project)->publish();
+    $winners = fn (string $axis) => Grouping::query()->where('bucket', $axis)->where('winner', true)->count();
+
+    // Bob twice: two members but one distinct actor, so the scene is not eligible.
+    $comment($bob);
+    $comment($bob);
+    expect($winners('scene'))->toBe(0);
+
+    // Sally makes two distinct actors, though Bob's rows come first: a limit applied before DISTINCT would see only Bob.
+    DB::enableQueryLog();
+    $comment($sally);
+    $counts = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql) => str_contains($sql, 'count(*)'))->values();
+    DB::disableQueryLog();
+
+    expect($winners('scene'))->toBe(3)
+        // Each rule's count reads no further than its minimum: two distinct actors, three members.
+        ->and($counts->filter(fn (string $sql) => str_contains($sql, 'distinct'))->reject(fn (string $sql) => str_contains($sql, 'limit 2'))->all())->toBe([])
+        ->and($counts->contains(fn (string $sql) => str_contains($sql, 'distinct') && str_contains($sql, 'limit 2')))->toBeTrue()
+        ->and($counts->contains(fn (string $sql) => ! str_contains($sql, 'distinct') && str_contains($sql, 'limit 3')))->toBeTrue();
+
+    // More actors past the minimum keep the cluster eligible.
+    $comment(User::create(['name' => 'Ana', 'email' => 'ana@example.com']));
+    expect($winners('scene'))->toBe(4);
 });
