@@ -148,6 +148,12 @@ final class FeedItem implements Arrayable, ArrayAccess, JsonSerializable
         return $this->string('glyph_intent');
     }
 
+    /** Which fact the row leads with on the rail: `actor`, `activity`, or null for the feed's own. */
+    public function rail(): ?string
+    {
+        return $this->string('rail');
+    }
+
     public function actor(): ?Entity
     {
         return $this->entity('actor');

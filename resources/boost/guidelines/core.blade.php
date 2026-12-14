@@ -74,6 +74,8 @@ Story::for(Order::class)
 </code-snippet>
 @endverbatim
 
+A verb's `rail('actor')` or `rail('activity')` says which fact its rows lead with on the feed's rail: the actor's face for a person's (or the system's) own voice or action, such as a comment, or the activity's glyph for what happened to the record. Nodes carry it as `rail`, null when unset, so the feed's own rail applies. Any other value throws. A composed `Entry::rail()` wins over the verb's, and `Storyfeed::rail($type, $verb)` resolves it.
+
 ### Grouping
 
 Related activities collapse into one row. Give each group axis its own headline with `grouped()`. `:count` is the number of activities in the group.

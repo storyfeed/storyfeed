@@ -356,6 +356,11 @@ class NodePresenter
             // no term for it and never carries it. See docs/payload.md,
             // `glyph_intent`.
             'glyph_intent' => $this->field($activity, 'verb') === null ? null : $this->storyfeed->glyphIntent($type, $this->field($activity, 'verb')),
+            // Additive (2026-12-07): which fact the row leads with on the
+            // feed's rail, 'actor' (the face) or 'activity' (the glyph), as
+            // the verb's ->rail() or a composed entry's said. Null: the
+            // feed's own rail applies.
+            'rail' => $this->railLead($activity, $type),
             ...$this->activityEntities($activity),
             // Additive (2026-10-09, #76): the role whose entity the row draws
             // as its body. `object` unless the activity or its verb said
@@ -888,6 +893,7 @@ class NodePresenter
             'bindings' => self::bindingsField([...$this->groupBindings($slice), ...($this->groupBound[$slice] ?? [])]),
             'glyph' => $this->storyfeed->icon($this->objectType($first), $verb),
             'glyph_intent' => $this->storyfeed->glyphIntent($this->objectType($first), $verb),
+            'rail' => $this->railLead($first, $this->objectType($first)),
             ...$singulars,
             'featured' => $featured,
             'sample' => $sample,
@@ -1428,6 +1434,18 @@ class NodePresenter
         $this->snapshotFields[$snapshot] = $fields;
 
         return $value;
+    }
+
+    /** A composed entry's own rail lead wins over the verb's. */
+    protected function railLead(Activity $activity, ?string $type): ?string
+    {
+        if (is_string($own = $activity->getAttributes()[Entry::RAIL] ?? null)) {
+            return $own;
+        }
+
+        $verb = $this->field($activity, 'verb');
+
+        return is_string($verb) ? $this->storyfeed->rail($type, $verb) : null;
     }
 
     /**

@@ -41,6 +41,7 @@ use Storyfeed\StoryfeedManager;
  *     actorlessGrammar: array<string, string|Closure|FeedHeadline>,
  *     icons: array<string, string>,
  *     glyphIntents: array<string, string>,
+ *     rails: array<string, string>,
  *     nouns: array<string, string|FeedNoun>,
  *     objectTypes: array<string, ObjectType|string>,
  *     verbs: array<string, mixed>,
@@ -64,7 +65,7 @@ use Storyfeed\StoryfeedManager;
 class CompileStories
 {
     /** The registries a compile produces, in the order they are applied. */
-    public const REGISTRIES = ['grammar', 'aggregateGrammar', 'actorlessGrammar', 'icons', 'glyphIntents', 'nouns', 'objectTypes', 'verbs', 'missing', 'missingGrammar', 'forget', 'retention', 'casts', 'keepLatest', 'periods', 'featured', 'bursts', 'queue', 'middleware', 'actors', 'actions', 'names', 'wheres'];
+    public const REGISTRIES = ['grammar', 'aggregateGrammar', 'actorlessGrammar', 'icons', 'glyphIntents', 'rails', 'nouns', 'objectTypes', 'verbs', 'missing', 'missingGrammar', 'forget', 'retention', 'casts', 'keepLatest', 'periods', 'featured', 'bursts', 'queue', 'middleware', 'actors', 'actions', 'names', 'wheres'];
 
     /**
      * @param  array<int, Verb>  $definitions
@@ -77,6 +78,7 @@ class CompileStories
         $actorlessGrammar = [];
         $icons = [];
         $glyphIntents = [];
+        $rails = [];
         $nouns = [];
         $objectTypes = [];
         $verbs = [];
@@ -165,6 +167,11 @@ class CompileStories
                 if (($intent = $definition->glyphIntent()) !== null) {
                     $this->claim($owners, 'glyphIntents', $key, $source);
                     $glyphIntents[$key] = $intent;
+                }
+
+                if (($rail = $definition->railLead()) !== null) {
+                    $this->claim($owners, 'rails', $key, $source);
+                    $rails[$key] = $rail;
                 }
 
                 if (($noun = $definition->nounForms()) !== null) {
@@ -357,6 +364,7 @@ class CompileStories
             'actorlessGrammar' => $actorlessGrammar,
             'icons' => $icons,
             'glyphIntents' => $glyphIntents,
+            'rails' => $rails,
             'nouns' => $nouns,
             'objectTypes' => $objectTypes,
             'verbs' => $verbs,
