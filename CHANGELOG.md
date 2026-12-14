@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.31.2 - 2026-12-14
+
 ### Fixed
 
 - Curation counts a cluster only up to an eligibility rule's minimum (`eligibleWhenDistinct`, `eligibleWhenMembers`), so publishing into a large cluster no longer rescans all of it: recording n activities into one cluster was O(n²). Eligibility is decided the same. (#306)
