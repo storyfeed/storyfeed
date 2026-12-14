@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Boost guideline and skill now walk agents through composing a feed entry (sentences first, labels, actors, every fact shown, composites, audience allowlists) and point to the new Composing Feed Entries cookbook page, which the README links too. (#310)
+
 ## v0.31.2 - 2026-12-14
 
 ### Fixed

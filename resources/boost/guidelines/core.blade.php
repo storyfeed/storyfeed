@@ -14,6 +14,17 @@ Storyfeed records activity feeds for Laravel: an app publishes activities explic
 - Do not add morph aliases to an existing app just for Storyfeed: it registers only its own alias, and the morph map is app-wide, so aliasing a model such as `User` re-keys its rows in every polymorphic table (Spatie roles included). Migrate those type columns first if you add one.
 - Run `php artisan storyfeed:doctor` to check definitions against what is recorded.
 
+### Composing feed entries
+
+Before adding any verb, follow https://docs.storyfeed.dev/cookbook/composing-feed-entries (the `storyfeed-development` skill has the same procedure). First drafts miss these rules most often:
+
+- A headline is one clause: who did what to which record. Amounts, dates, times, reasons and channels go in a body; only a part payment's amount is a headline binding.
+- A label is the record's name: type word and printed number (`Invoice INV-0042`), or its name. Never another participant (`Tom Becker (guest of Ines Duarte)`), a status, or a time for a record with an owner or number.
+- Every key in `data()` appears in a headline or a body, or is removed: `data()` is never drawn, but every payload carries it. A fact that belongs to a record is that record's `toFeed()` body, featured with `featuringResult()` or the role it fills.
+- The actor is whoever acted: the person on duty at a shared device (the device is the `generator`), never the account that paired it or connected an integration. Work the app does on its own is one declared party, the app's name; never `Scheduler`, `Website` or `Door`.
+- One action on many records is one activity with `objects()` and `composite()` headlines, never `publish()` in a loop. Every object type has a `noun()`, and a group headline names every role its members share.
+- Each audience reads its own named feed. Every feed for anyone but full-access staff lists its verbs with `only()`, names the rest in `except()`, and scopes a person with `involvingDirectly()`, never `involving()` alone. Nothing one audience may not read goes in a label, `data()` or binding of a verb another audience's feed lists.
+
 ### Feedable models
 
 @verbatim

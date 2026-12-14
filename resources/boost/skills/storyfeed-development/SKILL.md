@@ -80,6 +80,33 @@ Payload v1 is stable and evolves additively within payload major 1. The normativ
 5. **Check the result**: `php artisan storyfeed:doctor` reports verbs that have no headline and other definition drift, including `keep_latest.never_supersedes` (a keep-latest verb with many live rows and none superseded: key it `per: 'target'` or `per: 'context'`), `keep_latest.split` (a keep-latest verb also published without it) and `keep_latest.undeclared` (superseded rows on a verb that never declared it). `storyfeed:verbs --used` compares the definitions against the verbs actually recorded. App checks register with `Storyfeed::checks([...])`; `Storyfeed::doctor()` runs them in code.
 6. **Test it**: `Storyfeed::fake()`, run the code, then `assertPublished($verb, $object)`, `assertNotPublished()`, `assertPublishedCount()`, `assertNothingPublished()`, and `assertQueued()`, `assertNotQueued()`, `assertQueuedCount()`, `assertNothingQueued()` for queued publishing; `Storyfeed::published()` and `Storyfeed::queued()` return the activities.
 
+## Composing a feed entry
+
+Do these steps for every new verb. The full guide, with before-and-after code, is https://docs.storyfeed.dev/cookbook/composing-feed-entries.
+
+1. **Write the sentences first.** For each way the event happens (a person does it, the app does it on its own, nobody known does it), write the headline and the body's facts as the reader will see them: `Nadia K. marked Invoice INV-0042 as paid` / `Invoice INV-0042 · $4,200.00 · Card · Paid in full`.
+2. **Name the verb** after the app's real event. Two sentences are two verbs (`pay` settles the invoice, `pay_part` doesn't). A verb a restricted feed lists is used on one object type only.
+3. **Pick the actor:**
+
+   | What happened | Actor |
+   |---|---|
+   | a person did it | that person, even through a device or integration someone else paired or connected |
+   | at a staffed shared device (a front desk) | the person on duty; `generator($desk)` and `at($desk->location)` |
+   | at a self-service device (a kiosk) | the person who used it; `generator($kiosk)` |
+   | the app on its own: a roll-up, sync, reminder, pay link or saved-card payment | the app's party: `Storyfeed::parties(['Trowel'])` and `Party::make('Trowel', data: ['$media' => ['icon' => $url]])` |
+   | a visitor who gave a name | their record when the app keeps one, else a party named by what they typed |
+   | nobody known | `anonymously()`, with `anonymousHeadline()` |
+
+   Pass `by()` explicitly in webhooks, jobs, commands and device requests. A mechanism (`Scheduler`, `Website`, `Door`) is never an actor.
+4. **Pick the other roles by the sentence's preposition:** to/for/on is the target, from is the origin (`origin()`; `from()` sets the target), at a place is the location (`at()`), via a device the generator, a new status or produced record the result (`resulting()`), the containing record the context.
+5. **Check every label.** A label is the record's name: type word and printed number (`Invoice INV-0042`, `Request #4532`), number and name (`#441 Maple Street Bakery washroom`), or name. A record with neither is its kind plus its parent's label (`Payment on Invoice INV-0042`) or, when its only identity is its time, its date and time. A kind of thing is `a parcel`. Never another participant, a status, or a database id. A label that starts with a type word returns `initials` from `feedMedia()`.
+6. **Write the headline:** one clause, no amount, date, time, address or reason (a part payment's amount is the one binding exception). A creation row names a record labelled by type word and number (`issued Invoice INV-0042`) and says what kind for a named one (`created a new job`, with the body introducing it). A document names only itself. Name a customer only when they acted, or when the action was for them and no record in the headline belongs to them; otherwise record them as `context()`.
+7. **Show every fact.** Every key in `data()` and every binding appears in the headline or a body, or is removed. A fact on a record the activity involves is that record's `toFeed()` body, with the verb featuring its role (`featuringResult()`); a name with no record is a binding; a date, time or amount frozen at the event gets a record of the change (a `Transition`, a `Reschedule`) in the result role. A body has two to four facts, leads with the record's type word and number, and repeats nothing the headline or timestamp says.
+8. **Set `icon()`, `intent()` and `rail()` on every verb.** Intents: `success` for wins, `info` for progress, `warning` for attention, `danger` for failures, `neutral` for conversation. `rail('actor')` for comments, notes, posts, photos, payments and app-only verbs; `rail('activity')` for everything else.
+9. **Declare grouping.** Every object type has a `noun('slot|slots')`. One action on many records is one activity with `objects($records)` and `composite(':actor added :count slots for :target', ':actor added slots for :target')`. Separate repeated actions get a group headline per axis. A group headline names every role all members share.
+10. **Classify the audience.** Every restricted feed names the verb in `only()` or `except()`. A person's own feed is `involvingDirectly($person)` plus `only([...])`. Nothing private to one audience goes in a label, `data()` or binding of a verb another audience's feed lists. Something that can be shared or private is two verbs (`comment`, `internal_comment`).
+11. **Verify.** Read each case back (`Storyfeed::feed()->log()->get()->first()`, or `MemberFeed::make($member)->get()`), compare `headline()->toString()` and the featured bodies with step 1 word for word, and run `php artisan storyfeed:doctor`.
+
 ## Grouping
 
 | Axis | Collapses | Singular tokens allowed |
