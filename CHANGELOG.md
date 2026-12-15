@@ -4,7 +4,7 @@
 
 ### Added
 
-- `storyfeed:doctor` reports a headline template that repeats a word of the label it names through `:object` (`echo.label`), such as `booked :object` over `Booking #3121` or `delivered invoice :object` over `Invoice INV-0042`. Words compare by a simple stem (lower case, `-ing`, `-ed` or `-s` stripped). A type is checked when a blank instance labels itself without a query, or from its first record. The finding suggests dropping the word, or the kind-only headline when the echo is the verb. (#317)
+- `storyfeed:doctor` reports a headline template that repeats a word of the label it names through `:object` (`echo.label`), such as `booked :object` over `Booking #3121` or `delivered invoice :object` over `Invoice INV-0042`. Words compare by a simple stem: lower case, `-ies`/`-ied` read as `-y`, then `-ing`, `-ed` or `-s` and a trailing `-y` stripped, so `delivered` matches `Delivery` and `replied` matches `Reply`. A type is checked when a blank instance labels itself without a query, or from its first record. The finding suggests dropping the word, or the kind-only headline when the echo is the verb. (#317)
 
 ## v0.32.0 - 2026-12-15
 

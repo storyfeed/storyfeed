@@ -18,9 +18,11 @@ use Throwable;
  * it also appears with no template around it, so the template never repeats
  * it.
  *
- * Words are compared by a simple stem: lower case, one trailing `-ing`,
- * `-ed` or `-s` stripped, and stems shorter than three letters ignored, so
- * `book`, `booked` and `Booking` are one stem and "on" never matches.
+ * Words are compared by a simple stem: lower case, `-ies` and `-ied` read
+ * as `-y`, then one trailing `-ing`, `-ed` or `-s` stripped, then a trailing
+ * `-y`, and stems shorter than three letters ignored. So `book`, `booked`
+ * and `Booking` are one stem, as are `delivered` and `Delivery`, `replied`
+ * and `Reply`, `body` and `Bodies`, and "on" never matches.
  *
  * Read from the declared grammar, not from recorded rows. A type is checked
  * only when its label can be read without the database (a blank instance
@@ -155,12 +157,22 @@ class LabelEcho extends Check
     {
         $word = strtolower($word);
 
-        foreach (['ing', 'ed', 's'] as $suffix) {
-            if (str_ends_with($word, $suffix) && strlen($word) > strlen($suffix) + 2) {
-                return substr($word, 0, -strlen($suffix));
+        // `replies` and `replied` read as `reply`, before any other suffix.
+        foreach (['ies', 'ied'] as $suffix) {
+            if (str_ends_with($word, $suffix) && strlen($word) > 4) {
+                $word = substr($word, 0, -3).'y';
             }
         }
 
-        return $word;
+        foreach (['ing', 'ed', 's'] as $suffix) {
+            if (str_ends_with($word, $suffix) && strlen($word) > strlen($suffix) + 2) {
+                $word = substr($word, 0, -strlen($suffix));
+
+                break;
+            }
+        }
+
+        // A trailing `-y` joins `delivery` to `deliver`, and `reply` to `replied`.
+        return str_ends_with($word, 'y') && strlen($word) > 3 ? substr($word, 0, -1) : $word;
     }
 }

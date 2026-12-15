@@ -53,3 +53,25 @@ it('is quiet for clean templates and for what it cannot label', function () {
 
     expect(Storyfeed::doctor(['echo'])->all())->toBeEmpty();
 });
+
+it('joins -y, -ies and -ied to their stem', function () {
+    Story::for('delivery')->verb('deliver')->headline(':actor delivered :object');
+
+    $finding = Storyfeed::doctor(['echo'])->withCode('echo.label')->sole();
+
+    expect($finding->subject)->toMatchArray(['key' => 'delivery.deliver', 'word' => 'delivered', 'label' => 'Delivery #'])
+        ->and($finding->message)->toContain('kind-only headline');
+});
+
+it('compares stems against a label read from a record', function (string $template, string $label, ?string $word) {
+    Customer::create(['name' => $label]);
+    Story::for('customer')->verb('act')->headline($template);
+
+    $findings = Storyfeed::doctor(['echo'])->withCode('echo.label');
+
+    expect($findings->map(fn ($finding) => $finding->subject['word'])->all())->toBe($word === null ? [] : [$word]);
+})->with([
+    'replied over Reply' => [':actor replied to :object', 'Reply #12', 'replied'],
+    'body over Bodies' => [':actor edited the body of :object', 'Bodies of work', 'body'],
+    'played over Playlist, a control' => [':actor played :object', 'Playlist #4', null],
+]);
