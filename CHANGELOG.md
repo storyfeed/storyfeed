@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Boost guideline and skill now teach one-word verbs (`create` for every new record, one `pay` verb), `objectType()` on restricted feeds, and per-record visibility with a `query()` filter instead of a second verb per audience. (#312)
+
 - The Boost guideline and skill now walk agents through composing a feed entry (sentences first, labels, actors, every fact shown, composites, audience allowlists) and point to the new Composing Feed Entries cookbook page, which the README links too. (#310)
 
 ## v0.31.2 - 2026-12-14

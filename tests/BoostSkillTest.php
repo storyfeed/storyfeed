@@ -159,3 +159,11 @@ it('points agents at the feed-entry composing guide from both files', function (
         ->toContain('https://docs.storyfeed.dev/cookbook/composing-feed-entries')
         ->toContain('## Composing a feed entry');
 });
+
+it('teaches one-word verbs and never a verb per audience', function () {
+    expect(boostText())
+        ->not->toContain('two verbs')
+        ->toContain('A verb is one word')
+        ->toContain('objectType()')
+        ->toContain("whereHasMorph('object', [Note::class]");
+});
