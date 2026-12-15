@@ -5,6 +5,7 @@ namespace Storyfeed;
 use BackedEnum;
 use Carbon\CarbonInterface;
 use Closure;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +23,7 @@ use LogicException;
 use Storyfeed\Concerns\FiltersRoleTypes;
 use Storyfeed\Contracts\FeedSource;
 use Storyfeed\Contracts\FeedVerb;
+use Storyfeed\Contracts\MomentSource;
 use Storyfeed\Exceptions\FeedMisconfigured;
 use Storyfeed\Grouping\Anchor;
 use Storyfeed\Grouping\NullStrategy;
@@ -36,6 +38,7 @@ use Storyfeed\Payload\NodePresenter;
 use Storyfeed\Sources\ArraySource;
 use Storyfeed\Sources\DatabaseSource;
 use Storyfeed\Sources\Entry;
+use Storyfeed\Sources\MomentRead;
 use Storyfeed\Sources\SourceManager;
 use Storyfeed\Sources\SourceRead;
 use Storyfeed\Support\ActivityRoles;
@@ -210,6 +213,19 @@ class FeedBuilder
      * @var list<array{class: class-string<Model>, alias: string, scope: Closure}>
      */
     protected array $hidden = [];
+
+    /**
+     * Where this feed's moments come from, in the order they were added.
+     *
+     * @var list<Closure|MomentSource>
+     */
+    protected array $moments = [];
+
+    /** Whether this read leaves the feed's moments out. */
+    protected bool $withoutMoments = false;
+
+    /** @var array{Carbon, Carbon}|null the pages moments may appear on; null for today */
+    protected ?array $horizon = null;
 
     /** Ordering rank of each stream, applied at identical timestamps. */
     protected const RANK_GROUP = 0;
@@ -722,6 +738,67 @@ class FeedBuilder
     }
 
     /**
+     * Add moments to the feed: unstored items true for the reader now, such
+     * as a booking starting soon, merged into the stored page as it is read.
+     * Call it once per kind of moment. The closure, or the source's
+     * moments(), receives the page's time range and now:
+     *
+     *   ->moments(fn (Carbon $from, Carbon $until, Carbon $now) => Booking::startingAround($this->location, $now)
+     *       ->map(fn (Booking $booking) => Entry::make(id: "booking:{$booking->id}")
+     *           ->object($booking)
+     *           ->headline(':object starts soon')
+     *           ->publishedAt($booking->starts_at)
+     *           ->startsAt($booking->starts_at->subMinutes(15))
+     *           ->endsAt($booking->ends_at)
+     *           ->pinUntil($booking->starts_at->addMinutes(15))))
+     *
+     * It returns entries (Entry or its array form) anchored in that range,
+     * plus any pinned at now. A moment outside its startsAt()–endsAt() window
+     * is left out. A pinned one heads the first page, above the limit; the
+     * rest stand among the stored rows at their `publishedAt()`, on the page
+     * whose range holds it, and never group with them. Moments appear only
+     * on pages that overlap horizon(), today by default, and their nodes'
+     * `kind` is `moment`. Nothing is stored or cached. Only the verb filters
+     * and objectType() apply, and only to a moment with a verb: the source
+     * scopes its own moments. withoutMoments() reads history alone.
+     */
+    public function moments(Closure|MomentSource $source): static
+    {
+        $this->moments[] = $source;
+
+        return $this;
+    }
+
+    /** Read this feed's stored history alone, without its moments. */
+    public function withoutMoments(): static
+    {
+        $this->withoutMoments = true;
+
+        return $this;
+    }
+
+    /**
+     * The time range moments live in: a page that does not overlap it
+     * never calls the sources, and a moment anchored outside it is left out
+     * unless pinned. Today, in `app.timezone`, by default.
+     *
+     *   ->horizon(today('America/Toronto'), today('America/Toronto')->addDay())
+     */
+    public function horizon(DateTimeInterface|string $from, DateTimeInterface|string $until): static
+    {
+        $from = Carbon::parse($from);
+        $until = Carbon::parse($until);
+
+        if (! $until->gt($from)) {
+            throw new InvalidArgumentException("A horizon must end [{$until->toIso8601String()}] after it starts [{$from->toIso8601String()}].");
+        }
+
+        $this->horizon = [$from, $until];
+
+        return $this;
+    }
+
+    /**
      * Read from a named source in `storyfeed.sources`, or from a source
      * given here, instead of the database:
      *
@@ -1102,14 +1179,146 @@ class FeedBuilder
         $now = Carbon::now();
 
         if ($this->source !== null) {
+            if ($this->readsMoments()) {
+                throw FeedMisconfigured::momentsBySource((string) $this->sourceName);
+            }
+
             return $this->sourcePage($now, $this->source);
         }
 
         app(SnapshotCompiler::class)->compileIfChanged();
 
-        return $this->shouldGroup()
+        $page = $this->shouldGroup()
             ? $this->groupedPage($now)
             : $this->logPage($now);
+
+        return $this->readsMoments() ? $this->withMoments($page, $now) : $page;
+    }
+
+    protected function readsMoments(): bool
+    {
+        return $this->moments !== [] && ! $this->withoutMoments;
+    }
+
+    /**
+     * The stored page with its moments merged in. A moment belongs to the
+     * page holding the newest stored row at or before its anchor: from the
+     * page's last row inclusive (the feed's start on its last page) to the
+     * row above the page exclusive (the future on its first). Moments come
+     * before stored rows at a shared instant, and break ties by id, so the
+     * stored cursors stay as they are and place every moment on one page.
+     */
+    protected function withMoments(FeedPage $page, Carbon $now): FeedPage
+    {
+        $zone = (string) config('app.timezone', 'UTC');
+        [$horizonFrom, $horizonUntil] = array_map(
+            fn (Carbon $at) => Chronology::stamp($at->copy()->setTimezone($zone)),
+            $this->horizon ?? [$now->copy()->setTimezone($zone)->startOfDay(), $now->copy()->setTimezone($zone)->startOfDay()->addDay()],
+        );
+
+        $slices = $page->slices();
+        $lower = $page->nextCursor() === null ? null : $this->sliceAnchor($slices->last());
+
+        // A page with a cursor onward and nothing on it (a pruning burst) has no range.
+        if ($page->nextCursor() !== null && $lower === null) {
+            return $page;
+        }
+
+        $top = $this->offset === 0 && ($this->cursor === null || ($this->readsBackward() && $page->prevCursor() === null));
+        $upper = $top ? null : $this->anchorAbove($page);
+
+        if (($lower !== null && $lower >= $horizonUntil) || ($upper !== null && $upper <= $horizonFrom)) {
+            return $page;
+        }
+
+        $from = max($lower ?? $horizonFrom, $horizonFrom);
+        $until = min($upper ?? $horizonUntil, $horizonUntil);
+
+        [$pinned, $anchored] = (new MomentRead($this->moments, $this->admitsMoment(), $now))->read(
+            Carbon::createFromFormat(Chronology::FORMAT, $from, $zone) ?: throw new LogicException("Unreadable stamp [{$from}]."),
+            Carbon::createFromFormat(Chronology::FORMAT, $until, $zone) ?: throw new LogicException("Unreadable stamp [{$until}]."),
+        );
+
+        $anchored = array_values(array_filter($anchored, fn (array $moment) => $moment[0] >= $from && $moment[0] < $until));
+
+        $merged = $top ? array_map(fn (Activity $moment) => GroupSlice::solo($moment), $pinned) : [];
+
+        foreach ($slices as $slice) {
+            $at = (string) $this->sliceAnchor($slice);
+
+            while ($anchored !== [] && $anchored[0][0] >= $at) {
+                $merged[] = GroupSlice::solo(array_shift($anchored)[1]);
+            }
+
+            $merged[] = $slice;
+        }
+
+        foreach ($anchored as $moment) {
+            $merged[] = GroupSlice::solo($moment[1]);
+        }
+
+        return $page->withSlices(Collection::make($merged));
+    }
+
+    /** Where a page item stands in time: its newest member's stamp. */
+    protected function sliceAnchor(?GroupSlice $slice): ?string
+    {
+        $at = $slice?->members->first()?->published_at;
+
+        return $at === null ? null : $this->normalizeTimestamp($at);
+    }
+
+    /**
+     * The stamp of the stored row just above this page: read from a
+     * forward cursor, else by reading that one row.
+     */
+    protected function anchorAbove(FeedPage $page): ?string
+    {
+        if ($this->offset === 0 && ! $this->readsBackward()) {
+            $parameters = $this->decodedCursor()?->toArray() ?? [];
+            $at = $parameters['latest'] ?? $parameters[$this->activityModel()->getTable().'.published_at'] ?? null;
+
+            return $at === null ? null : $this->normalizeTimestamp($at);
+        }
+
+        $above = (clone $this)->withoutMoments()->limit(1);
+
+        if ($this->offset > 0) {
+            $above->cursor = null;
+            $above->offset = $this->offset - 1;
+        } else {
+            $above->cursor = $page->prevCursor();
+        }
+
+        return $this->sliceAnchor($above->read()->slices()->first());
+    }
+
+    /**
+     * The feed's filters, as they apply to a moment: a verbless moment
+     * passes; one with a verb meets the verb filters and objectType().
+     * Role scope is the source's own.
+     *
+     * @return Closure(Activity): bool
+     */
+    protected function admitsMoment(): Closure
+    {
+        return function (Activity $moment): bool {
+            if ($moment->verb === null) {
+                return true;
+            }
+
+            if ($this->verb !== null && $moment->verb !== $this->verb) {
+                return false;
+            }
+
+            foreach ($this->roleTypes as $filter) {
+                if (! in_array($moment->{$filter['role'].'_type'}, $filter['types'], true)) {
+                    return false;
+                }
+            }
+
+            return $this->verbFilter?->admits((string) $moment->verb) ?? true;
+        };
     }
 
     /**

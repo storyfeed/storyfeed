@@ -320,8 +320,12 @@ class NodePresenter
             ? $this->render($this->storyfeed->missingTemplate($type, $this->field($activity, 'verb')), $activity, $type)
             : [null, null, []];
 
+        // A moment (FeedBuilder::moments()) is an activity node of its own
+        // kind, with its pin after every activity key.
+        $moment = $activity->exists ? null : ($activity->getAttributes()[Entry::MOMENT] ?? null);
+
         return [
-            'kind' => 'activity',
+            'kind' => is_array($moment) ? 'moment' : 'activity',
             'id' => $this->field($activity, 'uid'),
             'verb' => $this->field($activity, 'verb'),
             'published_at' => Chronology::iso($this->field($activity, 'published_at')),
@@ -386,6 +390,10 @@ class NodePresenter
             // tombstone. See docs/payload.md, tombstones.
             'missing_headline_template' => $missingTemplate,
             'missing_headline' => $missingHeadline,
+            // Additive (2026-12-15): a moment's pin. `pinned` is true while
+            // it heads the first page; `pinned_until` is when that ends, or
+            // null for a pin with no end. Only moment nodes carry them.
+            ...(is_array($moment) ? ['pinned' => $moment['pinned'], 'pinned_until' => $moment['pinned_until']] : []),
         ];
     }
 
