@@ -149,3 +149,13 @@ it('leads agents to publish from domain events and warns against business listen
             ->and($text)->toMatch('/Never put business logic .*ActivityPublished/');
     }
 });
+
+it('points agents at the feed-entry composing guide from both files', function () {
+    $root = dirname(__DIR__).'/resources/boost';
+
+    expect(file_get_contents($root.'/guidelines/core.blade.php'))
+        ->toContain('https://docs.storyfeed.dev/cookbook/composing-feed-entries')
+        ->and(file_get_contents($root.'/skills/storyfeed-development/SKILL.md'))
+        ->toContain('https://docs.storyfeed.dev/cookbook/composing-feed-entries')
+        ->toContain('## Composing a feed entry');
+});

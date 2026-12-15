@@ -64,6 +64,7 @@ Installation, recording, reading, grouping and the payload contract are document
 at **[docs.storyfeed.dev](https://docs.storyfeed.dev)**, which tracks `main` and
 changes with it.
 
+- [Composing feed entries](https://docs.storyfeed.dev/cookbook/composing-feed-entries) — the procedure and rules for adding a new kind of entry: headlines, labels, actors, bodies, groups and audiences
 - [Roadmap](ROADMAP.md) — what is built and what is in progress
 - [Changelog](CHANGELOG.md)
 - [Versioning and support](https://docs.storyfeed.dev/project/versioning-and-support) — what each release may change, and how long it is supported
