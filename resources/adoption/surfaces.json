@@ -716,6 +716,10 @@
       "reason": "Diagnostic implementation and report types; not an app feed surface."
     },
     {
+      "ref": "Storyfeed\\Diagnostics\\Checks\\LabelEcho",
+      "reason": "Diagnostic implementation and report types; not an app feed surface."
+    },
+    {
       "ref": "Storyfeed\\Diagnostics\\Checks\\HashLengths",
       "reason": "Diagnostic implementation and report types; not an app feed surface."
     },
