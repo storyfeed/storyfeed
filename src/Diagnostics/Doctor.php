@@ -49,6 +49,7 @@ class Doctor
         Checks\Entities::class,
         Checks\Links::class,
         Checks\GuessedLabels::class,
+        Checks\LabelEcho::class,
         Checks\RemovalVerbs::class,
         Checks\Hydration::class,
         Checks\Body::class,

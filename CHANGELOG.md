@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `storyfeed:doctor` reports a headline template that repeats a word of the label it names through `:object` (`echo.label`), such as `booked :object` over `Booking #3121` or `delivered invoice :object` over `Invoice INV-0042`. Words compare by a simple stem (lower case, `-ing`, `-ed` or `-s` stripped). A type is checked when a blank instance labels itself without a query, or from its first record. The finding suggests dropping the word, or the kind-only headline when the echo is the verb. (#317)
+
 ## v0.32.0 - 2026-12-15
 
 - Named feeds can leave out records one audience may not read with `hide()`: `->hide(Note::class, fn ($note) => $note->internal())` applies the model's own scope live, in every role, and hides the rows of a deleted record of that type. `FeedAudience::assertHides()` pins it, and the Boost guideline and skill teach it in place of a hand-written `query()` filter. (#312)
