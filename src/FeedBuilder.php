@@ -2590,32 +2590,40 @@ class FeedBuilder
      * Leave out activities naming a hidden record, or a tombstone of its type,
      * in any role.
      *
-     * Spelled positively for the tombstone half: `NOT (type = tombstone AND
-     * id IN (...))` is NULL, and drops the row, wherever the role is empty.
-     * `whereNot(whereHasMorph())` is NULL-safe because its EXISTS is false for
-     * an empty role. Never `whereDoesntHaveMorph()`, which also demands the
-     * role be this type and so drops every other row.
+     * Role ids are strings, so each side is a key list cast to that column's
+     * type: PostgreSQL refuses `varchar = bigint`, which is why this is not
+     * `whereHasMorph()`. And each role is spelled positively, because
+     * `NOT (type = ? AND id IN (...))` is NULL, and drops the row, wherever
+     * the role is empty.
      *
      * @param  ActivityBuilder<Activity>  $query
      * @param  array{class: class-string<Model>, alias: string, scope: Closure}  $hidden
      */
     protected function applyHidden(ActivityBuilder $query, array $hidden): void
     {
+        $records = (new $hidden['class'])->newQuery();
+        ($hidden['scope'])($records);
+        $records = $records->toBase()->select(
+            MorphKeyType::packageKey($records->getQuery()->getGrammar(), $records->getModel()->getQualifiedKeyName()),
+        );
+
         $model = config('storyfeed.models.tombstone', FeedTombstone::class);
         /** @var FeedTombstone $tombstone */
         $tombstone = new $model;
         $tombstones = $tombstone->newQuery()->toBase()
             ->select(MorphKeyType::packageKey($tombstone->getConnection()->getQueryGrammar(), $tombstone->getQualifiedKeyName()))
             ->where('model_type', $hidden['alias']);
+        $tomb = $tombstone->getMorphClass();
 
         foreach (ActivityRoles::STORED as $role) {
             $type = $query->qualifyColumn("{$role}_type");
+            $id = $query->qualifyColumn("{$role}_id");
 
-            $query->whereNot(fn (ActivityBuilder $q) => $q->whereHasMorph($role, [$hidden['class']], $hidden['scope']))
-                ->where(fn (ActivityBuilder $q) => $q
-                    ->whereNull($type)
-                    ->orWhere($type, '!=', $tombstone->getMorphClass())
-                    ->orWhereNotIn($query->qualifyColumn("{$role}_id"), clone $tombstones));
+            $query->where(fn (ActivityBuilder $q) => $q
+                ->whereNull($type)
+                ->orWhereNotIn($type, [$hidden['alias'], $tomb])
+                ->orWhere(fn (ActivityBuilder $q) => $q->where($type, $hidden['alias'])->whereNotIn($id, clone $records))
+                ->orWhere(fn (ActivityBuilder $q) => $q->where($type, $tomb)->whereNotIn($id, clone $tombstones)));
         }
     }
 

@@ -7,6 +7,7 @@ use Storyfeed\Facades\Storyfeed;
 use Storyfeed\FeedBuilder;
 use Storyfeed\Sources\ArraySource;
 use Storyfeed\Testing\FeedAudience;
+use Workbench\App\Models\Courier;
 use Workbench\App\Models\Customer;
 use Workbench\App\Models\Delivery;
 use Workbench\App\Models\User;
@@ -116,4 +117,14 @@ it('lets a named feed hide a type and pins it with FeedAudience', function () {
         ->and(hiddenIds(Storyfeed::feed('staff')))->toHaveCount(1)
         ->and(fn () => FeedAudience::assertHides('staff', Delivery::class))
         ->toThrow(AssertionFailedError::class, 'does not hide these types');
+});
+
+it('hides a string-keyed record', function () {
+    $private = Courier::create(['name' => 'internal']);
+    $public = Courier::create(['name' => 'public']);
+    Storyfeed::activity()->actor($this->ines)->verb('create', $private)->publish();
+    $kept = Storyfeed::activity()->actor($this->ines)->verb('create', $public)->publish();
+
+    expect(hiddenIds(Storyfeed::feed()->hide(Courier::class, fn (Builder $courier) => $courier->where('name', 'internal'))))
+        ->toBe([$kept->uid]);
 });
