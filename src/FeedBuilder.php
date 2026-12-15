@@ -5,6 +5,7 @@ namespace Storyfeed;
 use BackedEnum;
 use Carbon\CarbonInterface;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,7 @@ use Storyfeed\Support\FeedCursor;
 use Storyfeed\Support\FeedItem;
 use Storyfeed\Support\InvolvingLookup;
 use Storyfeed\Support\MorphKeyType;
+use Storyfeed\Support\MorphResolver;
 use Storyfeed\Support\RoleTypes;
 use Storyfeed\Support\SnapshotCompiler;
 use Storyfeed\Support\SyncToken;
@@ -201,6 +203,13 @@ class FeedBuilder
      * @var array<int, Closure>
      */
     protected array $callbacks = [];
+
+    /**
+     * Records this feed leaves out: the type, its stored alias, and the app's scope.
+     *
+     * @var list<array{class: class-string<Model>, alias: string, scope: Closure}>
+     */
+    protected array $hidden = [];
 
     /** Ordering rank of each stream, applied at identical timestamps. */
     protected const RANK_GROUP = 0;
@@ -665,6 +674,54 @@ class FeedBuilder
     }
 
     /**
+     * Leave out every activity that names a record this audience may not read.
+     *
+     *   'customer' => fn (FeedBuilder $feed) => $feed
+     *       ->only(['create', 'accept', 'pay'])
+     *       ->hide(Note::class, fn ($note) => $note->internal()),
+     *
+     * The scope is the app's own query on the record, so the record's flag stays
+     * the one fact: the activity is never a second verb or a second model per
+     * audience, and the scope is read live, so a note marked internal after it
+     * was recorded leaves the feed. It applies to EVERY role, because a reply
+     * carries the note as its target, not its object.
+     *
+     * A deleted record can no longer be asked, so its rows fail closed: every
+     * activity naming a tombstone of this type is left out too, internal or not.
+     *
+     * Like query() it filters whole activities and reaches every branch of the
+     * read, group counts included. Unlike query() it is a declaration, so
+     * `FeedAudience::assertHides()` can pin it. Repeat calls narrow.
+     *
+     * @param  Model|class-string<Model>|string  $type  a model, its class, or its morph alias
+     * @param  Closure(Builder<Model>): mixed  $scope  matches the records to leave out
+     */
+    public function hide(Model|string $type, Closure $scope): static
+    {
+        $model = is_string($type) ? MorphResolver::classFor($type) : $type::class;
+
+        if ($model === null || ! is_subclass_of($model, Model::class)) {
+            throw new InvalidArgumentException("hide() cannot resolve type [{$type}] to a model.");
+        }
+
+        $this->hidden[] = ['class' => $model, 'alias' => RoleTypes::resolve('hide', $model)[0], 'scope' => $scope];
+
+        return $this;
+    }
+
+    /**
+     * The morph aliases this feed hides with hide().
+     *
+     * @internal The read-back seam Testing\FeedAudience reads. Not contract.
+     *
+     * @return list<string>
+     */
+    public function declaredHidden(): array
+    {
+        return array_values(array_unique(array_column($this->hidden, 'alias')));
+    }
+
+    /**
      * Read from a named source in `storyfeed.sources`, or from a source
      * given here, instead of the database:
      *
@@ -1067,6 +1124,7 @@ class FeedBuilder
             $this->involving !== null => throw FeedMisconfigured::unsupportedBySource($name, 'involving()'),
             $this->involvingTypes !== [] => throw FeedMisconfigured::unsupportedBySource($name, 'involvingType()'),
             $this->callbacks !== [] => throw FeedMisconfigured::unsupportedBySource($name, 'query()'),
+            $this->hidden !== [] => throw FeedMisconfigured::unsupportedBySource($name, 'hide()'),
             default => null,
         };
 
@@ -2513,6 +2571,10 @@ class FeedBuilder
             $query->where(fn (ActivityBuilder $group) => $this->applyCallbacks($group));
         }
 
+        foreach ($this->hidden as $hidden) {
+            $this->applyHidden($query, $hidden);
+        }
+
         foreach ($this->roleTypes as $filter) {
             $query->whereIn($query->qualifyColumn($filter['role'].'_type'), $filter['types']);
         }
@@ -2522,6 +2584,39 @@ class FeedBuilder
         }
 
         $this->verbFilter?->applyTo($query);
+    }
+
+    /**
+     * Leave out activities naming a hidden record, or a tombstone of its type,
+     * in any role.
+     *
+     * Spelled positively for the tombstone half: `NOT (type = tombstone AND
+     * id IN (...))` is NULL, and drops the row, wherever the role is empty.
+     * `whereNot(whereHasMorph())` is NULL-safe because its EXISTS is false for
+     * an empty role. Never `whereDoesntHaveMorph()`, which also demands the
+     * role be this type and so drops every other row.
+     *
+     * @param  ActivityBuilder<Activity>  $query
+     * @param  array{class: class-string<Model>, alias: string, scope: Closure}  $hidden
+     */
+    protected function applyHidden(ActivityBuilder $query, array $hidden): void
+    {
+        $model = config('storyfeed.models.tombstone', FeedTombstone::class);
+        /** @var FeedTombstone $tombstone */
+        $tombstone = new $model;
+        $tombstones = $tombstone->newQuery()->toBase()
+            ->select(MorphKeyType::packageKey($tombstone->getConnection()->getQueryGrammar(), $tombstone->getQualifiedKeyName()))
+            ->where('model_type', $hidden['alias']);
+
+        foreach (ActivityRoles::STORED as $role) {
+            $type = $query->qualifyColumn("{$role}_type");
+
+            $query->whereNot(fn (ActivityBuilder $q) => $q->whereHasMorph($role, [$hidden['class']], $hidden['scope']))
+                ->where(fn (ActivityBuilder $q) => $q
+                    ->whereNull($type)
+                    ->orWhere($type, '!=', $tombstone->getMorphClass())
+                    ->orWhereNotIn($query->qualifyColumn("{$role}_id"), clone $tombstones));
+        }
     }
 
     /**
