@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.32.0 - 2026-12-15
+
 - Named feeds can leave out records one audience may not read with `hide()`: `->hide(Note::class, fn ($note) => $note->internal())` applies the model's own scope live, in every role, and hides the rows of a deleted record of that type. `FeedAudience::assertHides()` pins it, and the Boost guideline and skill teach it in place of a hand-written `query()` filter. (#312)
 
 - The Boost guideline and skill now teach one-word verbs (`create` for every new record, one `pay` verb), `objectType()` on restricted feeds, and per-record visibility with a `query()` filter instead of a second verb per audience. (#312)
