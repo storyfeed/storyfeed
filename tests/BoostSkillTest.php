@@ -165,5 +165,7 @@ it('teaches one-word verbs and never a verb per audience', function () {
         ->not->toContain('two verbs')
         ->toContain('A verb is one word')
         ->toContain('objectType()')
-        ->toContain("whereHasMorph('object', [Note::class]");
+        ->toContain('->hide(Note::class, fn ($note) => $note->internal())')
+        ->toContain("FeedAudience::assertHides('customer', Note::class)")
+        ->not->toContain('whereHasMorph');
 });

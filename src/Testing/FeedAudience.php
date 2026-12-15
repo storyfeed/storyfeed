@@ -3,11 +3,13 @@
 namespace Storyfeed\Testing;
 
 use BackedEnum;
+use Illuminate\Database\Eloquent\Model;
 use PHPUnit\Framework\Assert;
 use Storyfeed\Contracts\FeedVerb;
 use Storyfeed\FeedDefinition;
 use Storyfeed\Models\Activity;
 use Storyfeed\StoryfeedManager;
+use Storyfeed\Support\RoleTypes;
 use Storyfeed\Support\VerbFilter;
 
 /**
@@ -173,6 +175,35 @@ class FeedAudience
         // The other direction, so a pin cannot rot into a list of verbs the
         // feed stopped showing: everything named must actually be admitted.
         self::assertAllows($feed, $expected);
+    }
+
+    /**
+     * Assert the feed declares hide() for every one of these types.
+     *
+     * Reads the declaration, like the verb assertions: it proves the feed asks
+     * to leave the type's private records out, not that the scope it passed
+     * matches the right ones. Pin the scope over the payload.
+     *
+     * @param  Model|class-string<Model>|string|list<Model|string>  $types
+     */
+    public static function assertHides(string $feed, Model|string|array $types): void
+    {
+        $definition = self::definition($feed);
+        $hidden = $definition->inspect()->declaredHidden();
+        $types = is_array($types) ? $types : [$types];
+
+        Assert::assertNotEmpty($types, 'No types given, so the assertion proves nothing.');
+
+        $missing = array_values(array_diff(RoleTypes::resolve('hide', $types), $hidden));
+
+        Assert::assertSame(
+            [],
+            $missing,
+            "Feed `{$feed}` does not hide these types:\n  - ".implode("\n  - ", $missing)
+            ."\n\nDeclared in {$definition->source}. It hides: ".($hidden === [] ? 'nothing' : implode(', ', $hidden)).'.'
+            ."\n(This reads hide() declarations. A record left out inside a query() callback is invisible "
+            .'here — assert that over the payload, or move it to hide().)',
+        );
     }
 
     private static function definition(string $feed): FeedDefinition
