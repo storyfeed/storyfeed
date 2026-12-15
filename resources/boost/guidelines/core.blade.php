@@ -163,6 +163,33 @@ $order->storyfeed()->get(); // the same as involving($order)
 </code-snippet>
 @endverbatim
 
+A stored feed can carry moments: unstored items true for the reader now, such as a booking starting soon. Nobody did anything, so a moment has no verb and is never recorded. `->moments(fn (Carbon $from, Carbon $until, Carbon $now) => ...)`, or a `Storyfeed\Contracts\MomentSource`, rebuilds them from the app's own records on every read and returns `Entry` objects with a stable `id()`, anchored in that range plus any pinned now. Call it once per kind of moment. A moment outside its `startsAt()`–`endsAt()` window is hidden. `pinFrom()` / `pinUntil()` hold it at the top of the first page, above the limit, only while the reader must act on it. The rest stand among the stored rows at `publishedAt()` and never group with them. Sources run only for pages that overlap `horizon()` (today in `app.timezone` by default). Nodes carry `"kind": "moment"`, `pinned` and `pinned_until`. The source scopes itself, since role filters skip moments; `only()` and `objectType()` apply to a moment with a verb. `withoutMoments()` reads history alone. A message someone sent is an activity, never a moment.
+
+@verbatim
+<code-snippet name="Moments on a feed" lang="php">
+use Storyfeed\Sources\Entry;
+
+public function define(FeedBuilder $feed): void
+{
+    $feed->only(['arrive', 'leave'])->moments(fn () => $this->bookings());
+}
+
+protected function bookings(): iterable
+{
+    foreach (Booking::startingAround($this->location, now()) as $booking) {
+        yield Entry::make(id: "booking:{$booking->id}")
+            ->object($booking)
+            ->at($booking->room)
+            ->headline($booking->hasStarted() ? ':object started in :location' : ':object starts soon in :location')
+            ->publishedAt($booking->starts_at)
+            ->startsAt($booking->starts_at->subMinutes(15))
+            ->endsAt($booking->ends_at)
+            ->pinUntil($booking->starts_at->addMinutes(15));
+    }
+}
+</code-snippet>
+@endverbatim
+
 ### Rendering
 
 Use `storyfeed/ui` (Tailwind v4 and the Typography plugin) with @verbatim`<x-storyfeed::feed :page="$page" />`@endverbatim, or iterate the page yourself. Each item is a `Storyfeed\Support\FeedItem` with `headline()`, `actor()`, `publishedAt()`, `children()` and `count()`.

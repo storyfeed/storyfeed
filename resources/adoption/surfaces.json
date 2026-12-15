@@ -628,6 +628,10 @@
       "reason": "Extension contract behind the feed APIs; implementing every extension is not an app adoption requirement."
     },
     {
+      "ref": "Storyfeed\\Contracts\\MomentSource",
+      "reason": "Extension contract behind the feed APIs; implementing every extension is not an app adoption requirement."
+    },
+    {
       "ref": "Storyfeed\\Contracts\\FeedVerb",
       "reason": "Extension contract behind the feed APIs; implementing every extension is not an app adoption requirement."
     },
@@ -1129,6 +1133,10 @@
     },
     {
       "ref": "Storyfeed\\Sources\\Entry",
+      "reason": "Alternative feed source implementation and entry data behind the query API."
+    },
+    {
+      "ref": "Storyfeed\\Sources\\MomentRead",
       "reason": "Alternative feed source implementation and entry data behind the query API."
     },
     {

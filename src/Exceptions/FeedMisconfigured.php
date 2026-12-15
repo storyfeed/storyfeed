@@ -110,4 +110,13 @@ class FeedMisconfigured extends InvalidArgumentException
             .'its groups. Read the database, or page the source in log() mode.'
         );
     }
+
+    /** moments() on a source: moments merge into a stored feed's pages. */
+    public static function momentsBySource(string $source): self
+    {
+        return new self(
+            "The [{$source}] source cannot read moments(): moments merge into the stored feed's pages. "
+            .'Add them to a feed read from the database, or add them to the source as entries.'
+        );
+    }
 }

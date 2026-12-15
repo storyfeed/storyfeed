@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Feed moments: `FeedBuilder::moments()` merges unstored items that are true for the reader now, such as a booking starting soon, into a stored feed's pages on the server. Each source is called with the page's time range and now, only for pages that overlap `horizon()` (today in `app.timezone` by default). A moment outside its `startsAt()`–`endsAt()` window is hidden. `Entry::pinFrom()` and `pinUntil()` hold one at the top of the first page, above the limit; the rest interleave with stored rows by anchor time and never group with them. Moment nodes carry `"kind": "moment"`, `pinned` and `pinned_until`, additive within payload v1, and `FeedItem::isMoment()`, `isPinned()` and `pinnedUntil()` read them. `withoutMoments()` reads history alone. The feed paginators no longer cut a page to its size, since a page also carries its moments. (#316)
+
 ## v0.32.0 - 2026-12-15
 
 - Named feeds can leave out records one audience may not read with `hide()`: `->hide(Note::class, fn ($note) => $note->internal())` applies the model's own scope live, in every role, and hides the rows of a deleted record of that type. `FeedAudience::assertHides()` pins it, and the Boost guideline and skill teach it in place of a hand-written `query()` filter. (#312)

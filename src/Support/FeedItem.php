@@ -51,7 +51,7 @@ final class FeedItem implements Arrayable, ArrayAccess, JsonSerializable
         return new self($item instanceof FeedItem ? $item->toArray() : $item);
     }
 
-    /** `activity` or `group`; null for malformed/incomplete input. */
+    /** `activity`, `group` or `moment`; null for malformed/incomplete input. */
     public function kind(): ?string
     {
         return $this->string('kind');
@@ -65,6 +65,26 @@ final class FeedItem implements Arrayable, ArrayAccess, JsonSerializable
     public function isGroup(): bool
     {
         return $this->kind() === 'group';
+    }
+
+    /** Whether the item is a moment: unstored, true for the reader now. */
+    public function isMoment(): bool
+    {
+        return $this->kind() === 'moment';
+    }
+
+    /** Whether the item is a moment pinned at the top of the first page. */
+    public function isPinned(): bool
+    {
+        return $this->get('pinned') === true;
+    }
+
+    /** When a pinned moment stops being pinned; null when it is not pinned or has no end. */
+    public function pinnedUntil(): ?CarbonImmutable
+    {
+        $at = $this->string('pinned_until');
+
+        return $at === null ? null : CarbonImmutable::parse($at);
     }
 
     /** The item's public id. */

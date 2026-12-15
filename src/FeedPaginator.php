@@ -21,6 +21,17 @@ class FeedPaginator extends CursorPaginator
 {
     use CarriesFeedKeys;
 
+    /**
+     * The page as the read built it: already in reading order and never cut
+     * to the page size, since a page also carries its moments.
+     *
+     * @param  iterable<int, FeedItem>  $items
+     */
+    protected function setItems($items)
+    {
+        $this->items = collect($items)->values();
+    }
+
     protected ?FeedCursor $nextFeedCursor;
 
     protected ?FeedCursor $prevFeedCursor;

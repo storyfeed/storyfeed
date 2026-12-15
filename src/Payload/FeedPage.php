@@ -43,6 +43,26 @@ final class FeedPage
     ) {}
 
     /**
+     * The page's items before they are presented.
+     *
+     * @return Collection<int, GroupSlice>
+     */
+    public function slices(): Collection
+    {
+        return $this->slices;
+    }
+
+    /**
+     * This page with other items, its cursors and sync token kept.
+     *
+     * @param  Collection<int, GroupSlice>  $slices
+     */
+    public function withSlices(Collection $slices): self
+    {
+        return new self($slices, $this->nextCursor, $this->presenter, $this->syncToken, $this->prevCursor);
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function items(): array

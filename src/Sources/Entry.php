@@ -77,7 +77,7 @@ use Stringable;
 final class Entry
 {
     /** The keys an array entry may carry; anything else is an error. */
-    protected const KEYS = ['verb', 'published_at', 'starts_at', 'ends_at', 'data', 'body', 'id', 'headline', ...ActivityRoles::STORED];
+    protected const KEYS = ['verb', 'published_at', 'starts_at', 'ends_at', 'pin_from', 'pin_until', 'data', 'body', 'id', 'headline', ...ActivityRoles::STORED];
 
     /** The keys an entity array may carry. */
     protected const ENTITY_KEYS = InlineEntity::KEYS;
@@ -122,6 +122,15 @@ final class Entry
      */
     public const MEMBERS = 'entryMembers';
 
+    /**
+     * The attribute a moment's in-memory activity carries its pin under,
+     * `['pinned' => bool, 'pinned_until' => ?string]`, which makes its node
+     * a `moment`. Activities read from the database never have it.
+     *
+     * @internal
+     */
+    public const MOMENT = 'entry_moment';
+
     /** Null for an entry with no verb: one that only says its headline. */
     public private(set) ?string $verb = null;
 
@@ -131,6 +140,12 @@ final class Entry
     public private(set) ?Carbon $startsAt = null;
 
     public private(set) ?Carbon $endsAt = null;
+
+    /** When a moment starts being held at the top of the feed's first page. */
+    public private(set) ?Carbon $pinFrom = null;
+
+    /** When a moment stops being held at the top of the feed's first page. */
+    public private(set) ?Carbon $pinUntil = null;
 
     /** @var Model|string|array<string, mixed>|null */
     public private(set) Model|string|array|null $actor = null;
@@ -210,6 +225,8 @@ final class Entry
         DateTimeInterface|string|null $endsAt = null,
         Model|string|array|null $location = null,
         Model|string|array|null $generator = null,
+        DateTimeInterface|string|null $pinFrom = null,
+        DateTimeInterface|string|null $pinUntil = null,
     ): self {
         $entry = new self;
 
@@ -227,6 +244,8 @@ final class Entry
         $entry->publishedAt = self::date($publishedAt);
         $entry->startsAt = self::date($startsAt);
         $entry->endsAt = self::date($endsAt);
+        $entry->pinFrom = self::date($pinFrom);
+        $entry->pinUntil = self::date($pinUntil);
 
         return $entry->validated();
     }
@@ -271,6 +290,8 @@ final class Entry
             endsAt: $entry['ends_at'] ?? null,
             location: $entry['location'] ?? null,
             generator: $entry['generator'] ?? null,
+            pinFrom: $entry['pin_from'] ?? null,
+            pinUntil: $entry['pin_until'] ?? null,
         );
 
         return isset($entry['headline']) ? $made->headline($entry['headline'])->validated() : $made;
@@ -611,6 +632,58 @@ final class Entry
     }
 
     /**
+     * Hold a moment at the top of the feed's first page from this time on,
+     * above the page's limit, until pinUntil() if it has one. Pinning
+     * applies only to a moment (FeedBuilder::moments()); without a pin, a
+     * moment sits at its `publishedAt()` like any row.
+     */
+    public function pinFrom(DateTimeInterface|string|null $date): static
+    {
+        $this->pinFrom = self::date($date);
+
+        return $this;
+    }
+
+    /**
+     * Hold a moment at the top of the feed's first page until this time,
+     * from pinFrom() if it has one. Afterwards it sits at its
+     * `publishedAt()` like any row, while its window lasts.
+     *
+     *   ->pinUntil($booking->starts_at->addMinutes(15))
+     */
+    public function pinUntil(DateTimeInterface|string|null $date): static
+    {
+        $this->pinUntil = self::date($date);
+
+        return $this;
+    }
+
+    /**
+     * Whether a moment is pinned at this time: it has a pin window and the
+     * time is inside it, from pinFrom() inclusive to pinUntil() exclusive.
+     *
+     * @internal
+     */
+    public function pinnedAt(DateTimeInterface $now): bool
+    {
+        return ($this->pinFrom !== null || $this->pinUntil !== null)
+            && ($this->pinFrom === null || $this->pinFrom->lte($now))
+            && ($this->pinUntil === null || $this->pinUntil->gt($now));
+    }
+
+    /**
+     * Whether a moment is shown at this time: inside its window, from
+     * startsAt() inclusive to endsAt() exclusive, either end open.
+     *
+     * @internal
+     */
+    public function currentAt(DateTimeInterface $now): bool
+    {
+        return ($this->startsAt === null || $this->startsAt->lte($now))
+            && ($this->endsAt === null || $this->endsAt->gt($now));
+    }
+
+    /**
      * The entry, checked as a whole: what no one setter can see alone.
      *
      * @internal
@@ -619,6 +692,10 @@ final class Entry
     {
         if ($this->startsAt !== null && $this->endsAt !== null && $this->endsAt->lt($this->startsAt)) {
             throw new InvalidArgumentException("An activity cannot end [{$this->endsAt->toIso8601String()}] before it starts [{$this->startsAt->toIso8601String()}].");
+        }
+
+        if ($this->pinFrom !== null && $this->pinUntil !== null && $this->pinUntil->lt($this->pinFrom)) {
+            throw new InvalidArgumentException("A moment cannot be unpinned [{$this->pinUntil->toIso8601String()}] before it is pinned [{$this->pinFrom->toIso8601String()}].");
         }
 
         if ($this->body !== null && $this->object === null) {

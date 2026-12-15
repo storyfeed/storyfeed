@@ -17,6 +17,17 @@ class FeedSimplePaginator extends Paginator
 {
     use CarriesFeedKeys;
 
+    /**
+     * The page as the read built it: already in reading order and never cut
+     * to the page size, since a page also carries its moments.
+     *
+     * @param  iterable<int, FeedItem>  $items
+     */
+    protected function setItems($items)
+    {
+        $this->items = collect($items)->values();
+    }
+
     /** @internal */
     public function __construct(FeedPage $page, int $perPage, int $currentPage, string $pageName = 'page')
     {
