@@ -101,6 +101,9 @@ final class Verb
     /** The role whose entity a row draws; null: not said, so a broader definition's, or the object. '' draws none. */
     protected ?string $featured = null;
 
+    /** Whether each row records a change in its result role (`recordsChange()`); null: not said. */
+    protected ?bool $recordsChange = null;
+
     /** @var array{within: string, ceiling: string}|null */
     protected ?array $bursts = null;
 
@@ -519,6 +522,25 @@ final class Verb
     public function withoutFeature(): self
     {
         $this->featured = '';
+
+        return $this;
+    }
+
+    /**
+     * Declare that each of this verb's rows is a change the app records:
+     * a reschedule, a plan move, a status change with facts of its own. The
+     * record of the change (a `Reschedule`, a `Transition`) fills the
+     * result role, so the row can show before and after.
+     *
+     *     Story::verb('reschedule')->recordsChange()->featuringResult();
+     *
+     * Nothing changes at publish. `storyfeed:doctor` reports the recorded
+     * rows of such a verb with an empty result (`gaps.change_unrecorded`):
+     * they can't show what changed until the app records the change.
+     */
+    public function recordsChange(): self
+    {
+        $this->recordsChange = true;
 
         return $this;
     }
@@ -1397,6 +1419,16 @@ final class Verb
     }
 
     /**
+     * Whether rows record their change in the result role, as declared; null when not said.
+     *
+     * @internal
+     */
+    public function changeRecorded(): ?bool
+    {
+        return $this->recordsChange;
+    }
+
+    /**
      * Where a queued publish goes, as declared; null when the verb said
      * nothing and a broader definition's answer stands.
      *
@@ -1501,6 +1533,7 @@ final class Verb
             'keepLatest' => $this->keepLatest === null ? null : [...$this->keepLatest['per'], '@', (string) $this->keepLatest['within']],
             'period' => $this->period,
             'featured' => $this->featured === '' ? 'none' : $this->featured,
+            'recordsChange' => $this->recordsChange,
             'bursts' => $this->bursts,
             'queue' => $this->queueing === [] ? null : array_map(
                 fn (string $key, mixed $value) => $key.'='.var_export($value, true),

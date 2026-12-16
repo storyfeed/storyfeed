@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `storyfeed:doctor` reports model gaps (`--only=gaps`), following guide rule 13: Storyfeed broadcasts what the app records; it never becomes the record. `gaps.data_only` names each activity `data()` key that no headline or body shows, read from the newest rows, as stored only on the activity; keys named `id` or ending in `_id` are left out as link and scope ids. `Story::verb('reschedule')->recordsChange()`, also per type through `Story::for()`, declares that a verb's rows record their change in the result role, and `gaps.change_unrecorded` reports each recorded row of such a verb with an empty result, naming what it features instead. (#318)
+
 ## v0.32.0 - 2026-12-15
 
 - Named feeds can leave out records one audience may not read with `hide()`: `->hide(Note::class, fn ($note) => $note->internal())` applies the model's own scope live, in every role, and hides the rows of a deleted record of that type. `FeedAudience::assertHides()` pins it, and the Boost guideline and skill teach it in place of a hand-written `query()` filter. (#312)

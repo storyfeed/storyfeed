@@ -53,6 +53,7 @@ use Storyfeed\StoryfeedManager;
  *     keepLatest: array<string, array{per: list<string>, within: string|null}>,
  *     periods: array<string, string>,
  *     featured: array<string, string>,
+ *     recordsChange: array<string, bool>,
  *     bursts: array<string, array{within: string, ceiling: string}>,
  *     queue: array<string, array{connection?: string, queue?: string, delay?: int, afterCommit?: bool, deleteWhenMissingModels?: bool, idempotent?: bool}>,
  *     middleware: array<string, array{middleware: list<string|Closure>, excluded: list<string>}>,
@@ -65,7 +66,7 @@ use Storyfeed\StoryfeedManager;
 class CompileStories
 {
     /** The registries a compile produces, in the order they are applied. */
-    public const REGISTRIES = ['grammar', 'aggregateGrammar', 'actorlessGrammar', 'icons', 'glyphIntents', 'rails', 'nouns', 'objectTypes', 'verbs', 'missing', 'missingGrammar', 'forget', 'retention', 'casts', 'keepLatest', 'periods', 'featured', 'bursts', 'queue', 'middleware', 'actors', 'actions', 'names', 'wheres'];
+    public const REGISTRIES = ['grammar', 'aggregateGrammar', 'actorlessGrammar', 'icons', 'glyphIntents', 'rails', 'nouns', 'objectTypes', 'verbs', 'missing', 'missingGrammar', 'forget', 'retention', 'casts', 'keepLatest', 'periods', 'featured', 'recordsChange', 'bursts', 'queue', 'middleware', 'actors', 'actions', 'names', 'wheres'];
 
     /**
      * @param  array<int, Verb>  $definitions
@@ -90,6 +91,7 @@ class CompileStories
         $keepLatest = [];
         $periods = [];
         $featured = [];
+        $recordsChange = [];
         $bursts = [];
         $queue = [];
         $middleware = [];
@@ -254,6 +256,13 @@ class CompileStories
                     $featured[$key] = $role;
                 }
 
+                // Whether its rows record their change in the result role.
+                // Unsaid, a broader definition's, or not.
+                if (($changes = $definition->changeRecorded()) !== null) {
+                    $this->claim($owners, 'recordsChange', $key, $source);
+                    $recordsChange[$key] = $changes;
+                }
+
                 // Where a queued publish goes: scalars, as a job's
                 // `$connection` and `$queue` are. Unsaid, the call site's
                 // and then the queue config's defaults stand.
@@ -376,6 +385,7 @@ class CompileStories
             'keepLatest' => $keepLatest,
             'periods' => $periods,
             'featured' => $featured,
+            'recordsChange' => $recordsChange,
             'bursts' => $bursts,
             'queue' => $queue,
             'middleware' => $middleware,
