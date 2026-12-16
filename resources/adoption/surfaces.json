@@ -712,6 +712,10 @@
       "reason": "Diagnostic implementation and report types; not an app feed surface."
     },
     {
+      "ref": "Storyfeed\\Diagnostics\\Checks\\ModelGaps",
+      "reason": "Diagnostic implementation and report types; not an app feed surface."
+    },
+    {
       "ref": "Storyfeed\\Diagnostics\\Checks\\GuessedLabels",
       "reason": "Diagnostic implementation and report types; not an app feed surface."
     },
