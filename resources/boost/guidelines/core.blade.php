@@ -14,6 +14,18 @@ Storyfeed records activity feeds for Laravel: an app publishes activities explic
 - Do not add morph aliases to an existing app just for Storyfeed: it registers only its own alias, and the morph map is app-wide, so aliasing a model such as `User` re-keys its rows in every polymorphic table (Spatie roles included). Migrate those type columns first if you add one.
 - Run `php artisan storyfeed:doctor` to check definitions against what is recorded.
 
+### Composing feed entries
+
+Before adding any verb, follow https://docs.storyfeed.dev/cookbook/composing-feed-entries (the `storyfeed-development` skill has the same procedure). First drafts miss these rules most often:
+
+- A headline is one clause: who did what to which record. Amounts, dates, times, reasons and channels go in a body; only a part payment's amount is a headline binding.
+- A label is the record's name: type word and printed number (`Invoice INV-0042`), or its name. Never another participant (`Tom Becker (guest of Ines Duarte)`), a status, or a time for a record with an owner or number.
+- Every key in `data()` appears in a headline or a body, or is removed: `data()` is never drawn, but every payload carries it. A fact that belongs to a record is that record's `toFeed()` body, featured with `featuringResult()` or the role it fills.
+- The actor is whoever acted: the person on duty at a shared device (the device is the `generator`), never the account that paired it or connected an integration. Work the app does on its own is one declared party, the app's name; never `Scheduler`, `Website` or `Door`.
+- A verb is one word, the action alone: `log`, `expect`, `pay`, never `log_mail` or `pay_part`. Every new record is `create`, comments and notes included; the per-type headline gives the wording (`Story::for(Comment::class)->verb('create')->headline(':actor commented on :target')`).
+- One action on many records is one activity with `objects()`, never `publish()` in a loop; the type's headline and `noun()` word it. Composite headlines are keyed by verb alone, so declare `composite()` only for a verb no other type uses. A group headline names every role its members share.
+- Each audience reads its own named feed. Every feed for anyone but full-access staff lists its verbs with `only()` and its types with `objectType()`, names the rest in `except()`, and scopes a person with `involvingDirectly()`, never `involving()` alone. A record one audience may not read (a note flagged internal) is one model with a flag, never a second verb or model: the feed leaves it out with `->hide(Note::class, fn ($note) => $note->internal())`, the model's own scope, which reads the flag live in every role. Never filter it by hand in `query()`.
+
 ### Feedable models
 
 @verbatim
@@ -73,6 +85,8 @@ Story::for(Order::class)
     ->icon('shopping-bag');
 </code-snippet>
 @endverbatim
+
+A verb's `rail('actor')` or `rail('activity')` says which fact its rows lead with on the feed's rail: the actor's face for a person's (or the system's) own voice or action, such as a comment, or the activity's glyph for what happened to the record. Nodes carry it as `rail`, null when unset, so the feed's own rail applies. Any other value throws. A composed `Entry::rail()` wins over the verb's, and `Storyfeed::rail($type, $verb)` resolves it.
 
 ### Grouping
 

@@ -2,8 +2,36 @@
 
 ## Unreleased
 
+## v0.32.0 - 2026-12-15
+
+- Named feeds can leave out records one audience may not read with `hide()`: `->hide(Note::class, fn ($note) => $note->internal())` applies the model's own scope live, in every role, and hides the rows of a deleted record of that type. `FeedAudience::assertHides()` pins it, and the Boost guideline and skill teach it in place of a hand-written `query()` filter. (#312)
+
+- The Boost guideline and skill now teach one-word verbs (`create` for every new record, one `pay` verb), `objectType()` on restricted feeds, and per-record visibility with a `query()` filter instead of a second verb per audience. (#312)
+
+- The Boost guideline and skill now walk agents through composing a feed entry (sentences first, labels, actors, every fact shown, composites, audience allowlists) and point to the new Composing Feed Entries cookbook page, which the README links too. (#310)
+
+## v0.31.2 - 2026-12-14
+
+### Fixed
+
+- Curation counts a cluster only up to an eligibility rule's minimum (`eligibleWhenDistinct`, `eligibleWhenMembers`), so publishing into a large cluster no longer rescans all of it: recording n activities into one cluster was O(n²). Eligibility is decided the same. (#306)
+
+## v0.31.1 - 2026-12-09
+
+### Fixed
+
+- The `activity.query` adoption surface no longer reports an app as hand-rolled for Vue files that merely contain "Activity" or "History" in their names; its file-name signals are now `*Timeline*`, `*ActivityFeed*` and `*ActivityLog*`. (#305)
+
+## v0.31.0 - 2026-12-07
+
+### Added
+
+- `Verb::rail('actor'|'activity')`, `Story::rail()` and `Entry::rail()`: a verb or composed entry says whether its rows lead with the actor's face or the activity's glyph on the feed's rail. Activity and group nodes carry it as an additive `rail` key after `glyph_intent`, null when unset; `Storyfeed::rail()`, `railKey()`, `registeredRails()` and `FeedItem::rail()` read it. (#300)
+- Payload v1 fixtures in `tests/Fixtures/payload-v1`: JSON feed pages core is tested against, for renderers and future ports to reuse. (#295)
+
 ### Documentation
 
+- The versioning and support policy and the MIT pledge are published on the docs site and linked from the README. (#61, #62)
 - The Boost guideline and skill now warn against adding morph aliases to an existing app for Storyfeed: Laravel's morph map is app-wide, so aliasing `User` breaks polymorphic rows stored under the class name, such as Spatie roles. Storyfeed registers only its own alias. (#293)
 - The Boost skill now covers `make:story`, including writing into a module with a fully qualified name (`php artisan make:story 'App\Modules\Billing\Stories\PlanWasChanged'`). A test pins that behaviour. (#285)
 

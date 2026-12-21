@@ -42,6 +42,7 @@ it('names every public facade method an app would use', function () {
         'iconKey' => 'definition lookup',
         'glyphIntent' => 'definition lookup',
         'glyphIntentKey' => 'definition lookup',
+        'railKey' => 'definition lookup',
         'noun' => 'definition lookup',
         'dataCasts' => 'definition lookup',
         'activityType' => 'definition lookup',
@@ -61,6 +62,7 @@ it('names every public facade method an app would use', function () {
         'registeredAggregateGrammar' => 'registry reader',
         'registeredIcons' => 'registry reader',
         'registeredGlyphIntents' => 'registry reader',
+        'registeredRails' => 'registry reader',
         'registeredVerbs' => 'registry reader',
         'registeredObjectTypes' => 'registry reader',
         'registeredFeeds' => 'registry reader',
@@ -146,4 +148,24 @@ it('leads agents to publish from domain events and warns against business listen
             ->and(strpos($text, 'PublishesToFeed'))->toBeLessThan(strpos($text, '->publish()'))
             ->and($text)->toMatch('/Never put business logic .*ActivityPublished/');
     }
+});
+
+it('points agents at the feed-entry composing guide from both files', function () {
+    $root = dirname(__DIR__).'/resources/boost';
+
+    expect(file_get_contents($root.'/guidelines/core.blade.php'))
+        ->toContain('https://docs.storyfeed.dev/cookbook/composing-feed-entries')
+        ->and(file_get_contents($root.'/skills/storyfeed-development/SKILL.md'))
+        ->toContain('https://docs.storyfeed.dev/cookbook/composing-feed-entries')
+        ->toContain('## Composing a feed entry');
+});
+
+it('teaches one-word verbs and never a verb per audience', function () {
+    expect(boostText())
+        ->not->toContain('two verbs')
+        ->toContain('A verb is one word')
+        ->toContain('objectType()')
+        ->toContain('->hide(Note::class, fn ($note) => $note->internal())')
+        ->toContain("FeedAudience::assertHides('customer', Note::class)")
+        ->not->toContain('whereHasMorph');
 });

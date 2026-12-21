@@ -4,6 +4,7 @@ namespace Storyfeed\Actions;
 
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -288,8 +289,8 @@ class CurateCluster
 
         foreach ($declaration->eligibility() as $rule) {
             $passes = isset($rule['distinct'])
-                ? $this->distinctRoles($axis, $hash, $rule['distinct']) >= ($rule['min'] ?? 1)
-                : $this->clusterActivities($axis, $hash)->count() >= ($rule['members'] ?? 1);
+                ? $this->distinctRoles($axis, $hash, $rule['distinct'], $rule['min'] ?? 1) >= ($rule['min'] ?? 1)
+                : $this->bounded($this->clusterActivities($axis, $hash)->select($this->activitiesTable().'.id')->toBase(), $rule['members'] ?? 1) >= ($rule['members'] ?? 1);
 
             if (! $passes) {
                 return false;
@@ -519,10 +520,13 @@ class CurateCluster
     }
 
     /**
-     * Distinct entities in the collapsing dimension. Counted through a
-     * subquery because multi-column COUNT(DISTINCT …) is not portable.
+     * Distinct entities in the collapsing dimension, counted up to $limit:
+     * a rule asks only whether the cluster reached its minimum, so the scan
+     * stops there instead of reading the whole cluster on every publish
+     * (#306). Counted through a subquery because multi-column
+     * COUNT(DISTINCT …) is not portable.
      */
-    protected function distinctRoles(string $axis, string $hash, string $role): int
+    protected function distinctRoles(string $axis, string $hash, string $role, int $limit): int
     {
         $activities = $this->activitiesTable();
 
@@ -532,7 +536,13 @@ class CurateCluster
             ->distinct()
             ->toBase();
 
-        return $this->activityModel()->getConnection()->query()->fromSub($distinct, 'd')->count();
+        return $this->bounded($distinct, $limit);
+    }
+
+    /** Rows of $rows, counted no further than $limit. */
+    protected function bounded(QueryBuilder $rows, int $limit): int
+    {
+        return $this->activityModel()->getConnection()->query()->fromSub($rows->limit(max($limit, 1)), 'd')->count();
     }
 
     /**

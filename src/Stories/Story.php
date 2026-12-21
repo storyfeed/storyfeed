@@ -187,6 +187,17 @@ abstract class Story implements PublishesToFeed
     }
 
     /**
+     * Which fact the rows lead with on the feed's rail: `'actor'` (the
+     * face) or `'activity'` (the glyph), emitted as `rail`. Null, the
+     * default, leaves the feed's own rail. Resolves on the same ladder as
+     * intent().
+     */
+    public function rail(): ?string
+    {
+        return null;
+    }
+
+    /**
      * How this activity's data keys read back, as a model's `casts()`: an
      * enum, a date, `AsCollection::of(LineItem::class)`, a `Castable` class.
      * `$activity->get('order')` in a headline closure answers the cast value;

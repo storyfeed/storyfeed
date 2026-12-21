@@ -38,6 +38,10 @@ it('adds only nullable role keys to baseline payload and event bytes without cha
             expect($payload)->toHaveKey('bindings', null);
             unset($payload['bindings']);
 
+            // The rail lead: null when the verb names none.
+            expect($payload)->toHaveKey('rail', null);
+            unset($payload['rail']);
+
             foreach (['starts_at', 'ends_at'] as $key) {
                 expect($payload)->toHaveKey($key, null);
                 unset($payload[$key]);
